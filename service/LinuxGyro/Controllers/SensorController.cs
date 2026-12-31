@@ -7,6 +7,7 @@ namespace LinuxGyro.Controllers;
 sealed class SensorController : Controller
 {
     const int Nintendo = 0x057E;
+    const int Sony = 0x054C;
     const int KeyBytes = 96;
     const uint AskKeys = (2u << 30) | (KeyBytes << 16) | ('E' << 8) | 0x18;
     const uint AskAxis = (2u << 30) | (AxisBytes << 16) | ('E' << 8) | 0x40;
@@ -21,6 +22,7 @@ sealed class SensorController : Controller
     readonly int? keys;
     readonly string? rawPath;
     readonly bool isNintendo;
+    readonly bool hasTriggerAxes;
     readonly SensorEvents events;
     long lastSample = Stopwatch.GetTimestamp();
     long lastWaking;
@@ -30,6 +32,7 @@ sealed class SensorController : Controller
         : base(device, name)
     {
         isNintendo = vendor == Nintendo;
+        hasTriggerAxes = vendor == Sony;
         motion = Linux.OpenToRead(device);
         try
         {
@@ -54,7 +57,7 @@ sealed class SensorController : Controller
         var data = buffer[..Linux.Read(handle, buffer)];
         if (handle == keys)
         {
-            Pad = KeyEvents.Apply(Pad, data);
+            Pad = KeyEvents.Apply(Pad, data, hasTriggerAxes);
             return;
         }
         var before = samples.Count;

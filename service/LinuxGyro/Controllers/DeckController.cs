@@ -14,7 +14,6 @@ sealed class DeckController(string device, string name) : Controller(device, nam
     /// <summary>InputPlumber before 0.82 sends 12 counts for a degree per second, not the 16.384 of a Deck. A game's settings are in true degrees.</summary>
     const double OldTurningScale = 32768.0 / 2000 / 12;
 
-    const int TriggerPulled = 76;
     const int FullTrigger = 32767;
     const int ShortestReport = 48;
     const int LongestReport = 128;
@@ -71,9 +70,9 @@ sealed class DeckController(string device, string name) : Controller(device, nam
             Pick(BinaryPrimitives.ReadUInt32LittleEndian(report[8..]), buttonBits) | Pick(BinaryPrimitives.ReadUInt32LittleEndian(report[12..]), upperBackBits);
         var left = Trigger(report[44..]);
         var right = Trigger(report[46..]);
-        if (left > TriggerPulled)
+        if (left > Pad.TriggerPulled)
             buttons |= Buttons.LeftTrigger;
-        if (right > TriggerPulled)
+        if (right > Pad.TriggerPulled)
             buttons |= Buttons.RightTrigger;
         pad = new(buttons, left, right);
 

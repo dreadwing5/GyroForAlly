@@ -29,7 +29,11 @@ enum Buttons : uint
 }
 
 /// <summary>What is held, and how far the triggers are pulled (0 to 255).</summary>
-readonly record struct Pad(Buttons Buttons, byte LeftTrigger = 0, byte RightTrigger = 0);
+readonly record struct Pad(Buttons Buttons, byte LeftTrigger = 0, byte RightTrigger = 0)
+{
+    /// <summary>A trigger counts as a held button from here on.</summary>
+    public const int TriggerPulled = 76;
+}
 
 /// <summary>x points right, y up and z towards the player, as in SDL.</summary>
 readonly record struct Axes(double X, double Y, double Z);

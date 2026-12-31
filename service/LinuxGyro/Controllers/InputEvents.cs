@@ -85,28 +85,46 @@ static class KeyEvents
         [0x223] = Buttons.Right,
     };
 
-    public static Pad Apply(Pad pad, ReadOnlySpan<byte> data)
+    const ushort LeftTriggerAxis = 2;
+    const ushort RightTriggerAxis = 5;
+
+    /// <param name="hasTriggerAxes">
+    /// A PlayStation controller also says how far a trigger is pulled. The one that InputPlumber makes of the Ally's controls says only that and never sends the trigger's button.
+    /// </param>
+    public static Pad Apply(Pad pad, ReadOnlySpan<byte> data, bool hasTriggerAxes = false)
     {
-        var held = pad.Buttons;
         for (; data.Length >= InputEvent.Length; data = data[InputEvent.Length..])
         {
             var item = new InputEvent(data);
             if (item.Kind == InputEvent.Key && buttons.TryGetValue(item.Code, out var button))
-                held = item.Value != 0 ? held | button : held & ~button;
+            {
+                if (!hasTriggerAxes || button is not (Buttons.LeftTrigger or Buttons.RightTrigger))
+                    pad = With(pad, button, item.Value != 0 ? byte.MaxValue : (byte)0);
+            }
+            else if (hasTriggerAxes && item is { Kind: InputEvent.Axis, Code: LeftTriggerAxis or RightTriggerAxis })
+                pad = With(pad, item.Code == LeftTriggerAxis ? Buttons.LeftTrigger : Buttons.RightTrigger, (byte)Math.Clamp(item.Value, 0, byte.MaxValue));
         }
-        return With(held);
+        return pad;
     }
 
     /// <summary>From the kernel's list of held keys, one bit for each.</summary>
     public static Pad FromHeld(ReadOnlySpan<byte> keys)
     {
-        var held = Buttons.None;
+        var pad = default(Pad);
         foreach (var (code, button) in buttons)
             if ((keys[code / 8] & (1 << (code % 8))) != 0)
-                held |= button;
-        return With(held);
+                pad = With(pad, button, byte.MaxValue);
+        return pad;
     }
 
-    static Pad With(Buttons held) =>
-        new(held, held.HasFlag(Buttons.LeftTrigger) ? byte.MaxValue : (byte)0, held.HasFlag(Buttons.RightTrigger) ? byte.MaxValue : (byte)0);
+    static Pad With(Pad pad, Buttons button, byte pulled)
+    {
+        var held = pulled > Pad.TriggerPulled ? pad.Buttons | button : pad.Buttons & ~button;
+        return button switch
+        {
+            Buttons.LeftTrigger => pad with { Buttons = held, LeftTrigger = pulled },
+            Buttons.RightTrigger => pad with { Buttons = held, RightTrigger = pulled },
+            _ => pad with { Buttons = held },
+        };
+    }
 }
