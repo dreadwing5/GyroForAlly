@@ -64,6 +64,7 @@ Steam Input is on for both controllers.
 - The kernel tells only what changes. A reader must ask for the values once when it opens a sensor, or an axis that stands still is taken for zero.
 
 **The camera**
+- Gyro4All throws away every mouse movement in the game while the controls go through Steam Input, also when its own speed is 0. Its log then says `steam mouse: blocked`. `compare.sh ours` lets it pass.
 - With a controller in use, Tomb Raider takes mouse movement only while Lara really aims. Without that nothing moves, whichever mouse it is. So another gyro button, or always on, does not help for looking around.
 - `linux-gyro fake` holds the trigger for the service only. To see the camera move, the owner must hold the real left trigger during the fake turn, about 4 s for each.
 

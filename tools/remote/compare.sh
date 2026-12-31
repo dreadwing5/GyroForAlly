@@ -7,15 +7,19 @@ OURS="${XDG_CONFIG_HOME:-$HOME/.config}/linux-gyro/games/203160.ini"
 SPEED="$THEIRS.speed"  # what Gyro4All was set to before it was paused
 
 speed() { sed -i -E "s/^(context\.1\.sensitivity_x=)[0-9.]+/\1$1/; s/^(context\.1\.sensitivity_y=)[0-9.]+/\1$2/" "$THEIRS"; }
+# Even at speed 0 Gyro4All throws away all mouse movement, and with it ours, when the controls go through Steam Input: 1 blocks, 0 lets it pass.
+mouse() { sed -i -E "s/^(context\.1\.input\.steam_mouse=).*/\1$1/" "$THEIRS"; }
 now() { sed -nE "s/^context\.1\.sensitivity_$1=([0-9.]+).*/\1/p" "$THEIRS"; }
 
 case "${1:-}" in
 ours)
     if [ ! -e "$SPEED" ]; then echo "$(now x) $(now y)" >"$SPEED"; speed 0 0; fi
+    mouse 0
     if [ -e "$OURS.off" ]; then mv "$OURS.off" "$OURS"; fi ;;
 gyro4all)
     if [ -e "$OURS" ]; then mv "$OURS" "$OURS.off"; fi
-    if [ -e "$SPEED" ]; then read -r x y <"$SPEED"; speed "$x" "$y"; rm "$SPEED"; fi ;;
+    if [ -e "$SPEED" ]; then read -r x y <"$SPEED"; speed "$x" "$y"; rm "$SPEED"; fi
+    mouse 1 ;;
 status) ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;
 esac
