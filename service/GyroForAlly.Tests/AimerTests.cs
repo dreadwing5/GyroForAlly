@@ -186,6 +186,38 @@ public sealed class AimerTests
         }
     }
 
+    [Fact]
+    public void ShowsTheCrosshairWhileLaraWalks()
+    {
+        var folder = Directory.CreateTempSubdirectory("gyro-for-ally-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "7.ini"), "[Crosshair]\nShape=Circle");
+            File.WriteAllText(Path.Combine(folder, "8.ini"), "[Crosshair]\nShape=Circle\nWhileAiming=1");
+            var camera = new CountingCamera();
+            var (game, told) = (7, new List<CrosshairShape?>());
+            var aimer = new Aimer(() => game, new(folder), _ => camera, settings => told.Add(settings?.Crosshair.Shape));
+            See(7, Cameras.View.Nothing);
+            Assert.Empty(told);
+            See(7, Cameras.View.Walking);
+            See(7, Cameras.View.Aiming);
+            See(8, Cameras.View.Aiming);
+            See(0, Cameras.View.Walking); // NOTE: Steam's menu
+            Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
+
+            void See(int number, Cameras.View view)
+            {
+                (game, camera.View) = (number, view);
+                for (var i = 0; i < 30; i++)
+                    aimer.Take("a", default, new(++time * 4000, new(0, 1, 0), default));
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     ulong time;
 
     sealed class CountingCamera : Cameras.GameCamera
@@ -197,6 +229,10 @@ public sealed class AimerTests
             Turns++;
             return true;
         }
+
+        public Cameras.View View { get; set; }
+
+        public override Cameras.View Watch() => View;
 
         public override IEnumerable<string> Describe() => [];
     }

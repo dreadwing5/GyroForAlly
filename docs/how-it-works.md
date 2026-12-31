@@ -11,6 +11,8 @@ Steam gives the game a normal Xbox pad, and that has no gyro. So the gyro takes 
 
 **Plugin** (`panel/`). The menu, plus a small `main.py` that keeps the service running. The service stops when its stdin closes, because Decky leaves a plugin's programs behind when it crashes. `tools/build.sh` packs everything into one ZIP.
 
+**Crosshair** (`panel/src/Crosshair.tsx`). The service sees which cameras the game updates: the one that follows Lara, the one that aims, or none in a menu. It writes one line to stdout when the crosshair has to change, `main.py` passes it on, and the panel draws it over the game the way Steam draws its notifications.
+
 **Settings.** One file per game in `~/.config/gyro-for-ally/games`, named after the game's number in Steam. The menu changes them through `gyro-for-ally settings`, which checks the whole file before saving, and the service picks up the change within half a second. They stay when the plugin is removed. A game with a file in `games/` starts from that.
 
 **Choosing buttons** (`panel/src/Chooser.tsx`). It is a page, because Steam puts dialogs behind a running game. The Ally gets `ally.svg`, other devices `controller.svg`. Each part of a drawing has the button's name from the settings file as its id. The button signs are loaded from Steam while it runs.

@@ -17,13 +17,13 @@ Steam's gyro is good, and it works in far more games. But the game thinks it's a
 | Looking around while Lara walks | only after the game has switched to keyboard and mouse | always |
 | In menus | moves the cursor | does nothing |
 | Button pictures | can change to keyboard keys | stay the same |
+| Crosshair while Lara walks | no | yes, and it goes away when she aims or you open a menu |
 
 And since the camera is in our hands, there's a lot more to try. Next on my list:
 
 - slowing down when you zoom in
 - different settings for walking and aiming, like Call of Duty: Mobile has
 - flick stick
-- a small circle that shows where you'll aim
 - more games
 
 ## What you can change
@@ -31,6 +31,7 @@ And since the camera is in our hands, there's a lot more to try. Next on my list
 - The buttons that turn the gyro on. Or leave it always on.
 - Sensitivity, acceleration, smoothing, and how steady it is when your hands shake a little.
 - How much it slows down while you shoot.
+- The crosshair: shape, color, size, thickness, gap, opacity and outline.
 
 You do all of it from the Quick Access menu while you play, and every game keeps its own settings.
 

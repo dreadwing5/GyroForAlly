@@ -66,8 +66,15 @@ void Serve()
     using var only = new Socket(AddressFamily.Unix, SocketType.Dgram, ProtocolType.Unspecified);
     only.Bind(new UnixDomainSocketEndPoint("\0gyro-for-ally"));
     using var game = new GameInFront();
-    new Server(new(() => game.Number, new(Games.UsualFolder))).Run(stop.Token);
+    new Server(new(() => game.Number, new(Games.UsualFolder), showCrosshair: TellPanel)).Run(stop.Token);
 }
+
+// The panel draws the crosshair. Each line on stdout is how it looks from now on; {} is none.
+void TellPanel(GameSettings? settings) => SettingsCommand.Print(Console.Out, json =>
+    {
+        foreach (var (name, value) in settings?.AllOfCrosshair() ?? [])
+            json.WriteString(name, value);
+    });
 
 void StopWhenInputEnds()
 {

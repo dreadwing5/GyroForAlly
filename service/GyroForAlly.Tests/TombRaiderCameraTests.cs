@@ -64,6 +64,27 @@ public sealed class TombRaiderCameraTests
     }
 
     [WithTinyGame]
+    public void KnowsWalkingFromAiming()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        camera.Watch();
+        Assert.Equal(View.Nothing, camera.Watch());
+        game.Update(0);
+        Assert.Equal(View.Walking, camera.Watch());
+        game.Update(0);
+        game.Update(1);
+        Assert.Equal(View.Aiming, camera.Watch());
+        for (var i = 0; i < 4; i++)
+        {
+            Thread.Sleep(50);
+            camera.Watch();
+        }
+        Assert.Equal(View.Nothing, camera.Watch()); // NOTE: the game is in its menu
+        Assert.Equal(0, game.Update(0).Yaw);
+    }
+
+    [WithTinyGame]
     public void DoesNotTipOver()
     {
         using var game = new TinyGame();

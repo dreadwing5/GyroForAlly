@@ -83,7 +83,8 @@ static class SettingsCommand
         File.Move(next, path, overwrite: true);
     }
 
-    static void Print(TextWriter output, Action<Utf8JsonWriter> write)
+    /// <summary>One object in one line.</summary>
+    public static void Print(TextWriter output, Action<Utf8JsonWriter> write)
     {
         using var memory = new MemoryStream();
         using (var json = new Utf8JsonWriter(memory))

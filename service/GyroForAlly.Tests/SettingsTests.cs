@@ -33,6 +33,7 @@ public sealed class SettingsTests : IDisposable
     [InlineData("Gyro.InvertY=0\nMode=Toggle")]
     [InlineData("Button.Button=")]
     [InlineData("Button.PauseButton=l9")]
+    [InlineData("Crosshair.Color=red")]
     public void LeavesTheFileAloneWhenSomethingIsWrong(string change)
     {
         const string Text = "[Gyro]\nSensitivity=2";
@@ -84,6 +85,17 @@ public sealed class SettingsTests : IDisposable
             Button = Buttons.LeftBack | Buttons.LeftTrigger,
             PauseButton = Buttons.RightBack,
             AimOnly = true,
+            Crosshair = new()
+            {
+                Shape = CrosshairShape.CrossDot,
+                Color = "00ff80",
+                Size = 30,
+                Thickness = 3,
+                Gap = 6,
+                Opacity = 50,
+                Outline = false,
+                WhileAiming = true,
+            },
         };
         var text = settings.All().Aggregate("", (text, entry) => SettingsFile.With(text, entry.Key, entry.Value));
         Assert.Equal(settings, GameSettings.Parse(text));

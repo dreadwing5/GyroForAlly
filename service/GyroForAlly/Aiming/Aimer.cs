@@ -3,8 +3,11 @@ using GyroForAlly.Cameras;
 namespace GyroForAlly.Aiming;
 
 /// <summary>Turns the camera of the game in front, if we know that game and there are settings for it.</summary>
-sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? cameraFor = null)
+/// <param name="showCrosshair">Called with every change; null hides it.</param>
+sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? cameraFor = null, Action<GameSettings?>? showCrosshair = null)
 {
+    const int SamplesBetweenLooks = 10; // NOTE: 0.04 to 0.08 s
+
     readonly Func<int, GameCamera?> cameraFor = cameraFor ?? GameCamera.For;
     readonly Dictionary<string, Motion> motions = [];
     Aim aim = new();
@@ -12,6 +15,8 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? c
     int lastGame;
     int gameOfCamera;
     GameCamera? camera;
+    Crosshair? shown;
+    int samples;
 
     public void Take(string device, Pad pad, in Sample sample)
     {
@@ -26,9 +31,28 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? c
         // NOTE: 0 is Steam's own menu. The camera stays known behind it, or the gyro would come back late.
         if (game != 0 && game != gameOfCamera)
             (camera, gameOfCamera) = (cameraFor(game), game);
-        if (game == 0 || camera is null || games.For(game) is not { } settings || seconds <= 0)
+        var settings = game == 0 || camera is null ? null : games.For(game);
+        if (settings is null || ++samples % SamplesBetweenLooks == 0)
+            ShowCrosshair(settings);
+        if (camera is null || settings is null || seconds <= 0)
             return;
         if (aim.Turn(motion, pad, seconds, settings) is { } turn)
             camera.Turn(turn.X, turn.Y);
+    }
+
+    void ShowCrosshair(GameSettings? settings)
+    {
+        var wanted = settings?.Crosshair is { Shape: not CrosshairShape.None } crosshair
+            ? camera?.Watch() switch
+            {
+                View.Walking => crosshair,
+                View.Aiming when crosshair.WhileAiming => crosshair,
+                _ => null,
+            }
+            : null;
+        if (wanted == shown)
+            return;
+        shown = wanted;
+        showCrosshair?.Invoke(wanted is null ? null : settings);
     }
 }

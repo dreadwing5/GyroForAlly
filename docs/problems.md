@@ -109,6 +109,7 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 
 - **A dialog of a plugin opens behind the running game:** it takes the buttons, but nobody sees it. `showModal` puts it into Steam's main window, which is behind the game. A page (`routerHook.addRoute` and `Navigation.Navigate`) comes in front, and B goes back to the game.
 - **B must be pressed several times to leave the page:** every `Navigate` to it adds it to the history again. When the page is already on the screen, change it in place.
+- **Drawing over a game:** other plugins look for Steam's `useUIComposition` with `findModuleExport`. The Steam of December 2026 does not export it. The store behind it is at `Router.WindowStore.GamepadUIMainWindowInstance.CompositionStateStore`.
 - **The plugin still shows its old code after a reload:** a panel that is open keeps it. Go back to Decky's list and open it again.
 
 ## Working from the PC

@@ -74,6 +74,8 @@ sealed record GameSettings
     /// <summary>The gyro rests while one of these is held, whatever the mode, to move the hands back.</summary>
     public Buttons PauseButton { get; init; }
 
+    public Crosshair Crosshair { get; init; } = new();
+
     /// <summary>Throws a <see cref="FormatException"/> that says what is wrong.</summary>
     public static GameSettings Parse(string text)
     {
@@ -100,6 +102,17 @@ sealed record GameSettings
             Button = ButtonsNamed(values.GetValueOrDefault("Button.Button", "lefttrigger")),
             AimOnly = Number("Button.AimOnly", 0) != 0,
             PauseButton = ButtonsNamed(values.GetValueOrDefault("Button.PauseButton", "")),
+            Crosshair = new()
+            {
+                Shape = Named<CrosshairShape>("Shape", values.GetValueOrDefault("Crosshair.Shape", nameof(CrosshairShape.None))),
+                Color = Color(values.GetValueOrDefault("Crosshair.Color", usual.Crosshair.Color)),
+                Size = Number("Crosshair.Size", usual.Crosshair.Size),
+                Thickness = Number("Crosshair.Thickness", usual.Crosshair.Thickness),
+                Gap = Number("Crosshair.Gap", usual.Crosshair.Gap),
+                Opacity = Number("Crosshair.Opacity", usual.Crosshair.Opacity),
+                Outline = Number("Crosshair.Outline", 1) != 0,
+                WhileAiming = Number("Crosshair.WhileAiming", 0) != 0,
+            },
         };
         if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
             throw new FormatException("Button is empty");
@@ -136,6 +149,19 @@ sealed record GameSettings
             new("Button.Button", Word(Button)),
             new("Button.AimOnly", Word(AimOnly)),
             new("Button.PauseButton", Word(PauseButton)),
+            .. AllOfCrosshair(),
+        ];
+
+    public IEnumerable<KeyValuePair<string, string>> AllOfCrosshair() =>
+        [
+            new("Crosshair.Shape", Crosshair.Shape.ToString()),
+            new("Crosshair.Color", Crosshair.Color),
+            new("Crosshair.Size", Word(Crosshair.Size)),
+            new("Crosshair.Thickness", Word(Crosshair.Thickness)),
+            new("Crosshair.Gap", Word(Crosshair.Gap)),
+            new("Crosshair.Opacity", Word(Crosshair.Opacity)),
+            new("Crosshair.Outline", Word(Crosshair.Outline)),
+            new("Crosshair.WhileAiming", Word(Crosshair.WhileAiming)),
         ];
 
     static string Word(bool value) => value ? "1" : "0";
@@ -149,6 +175,8 @@ sealed record GameSettings
     static T Named<T>(string setting, string name)
         where T : struct, Enum =>
         Enum.TryParse<T>(name, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : throw new FormatException($"unknown {setting}: {name}");
+
+    static string Color(string word) => word.Length == 6 && word.All(char.IsAsciiHexDigit) ? word : throw new FormatException($"not a color: {word}");
 
     static Buttons ButtonsNamed(string names)
     {

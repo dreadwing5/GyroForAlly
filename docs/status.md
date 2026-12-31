@@ -11,6 +11,7 @@
 ## Not tested
 
 - The plugin with the camera in it. The owner tried the service on its own (`gyro-camera-test`). GitHub still has 1.0.0, which moves a mouse.
+- The crosshair, on the Ally. The service tells walking, aiming and menus apart, which we saw in the running game. Not seen yet: does Steam draw it over the game, what does that cost in frames, is it there in cut scenes, and does the aim really land where it was?
 - Slowing down while shooting, the dead zone and the pause button, in a game.
 - Any device other than the owner's Ally.
 
@@ -18,10 +19,9 @@
 
 1. The owner's play tests: slow and fast turns, letting go of the trigger, long play without drift, any judder.
 2. Slower with zoom. We do not know yet where the game keeps its field of view; the owner has to aim several times while a script reads. Gyro4All slows down by tan(half the angle) / tan(27.5°).
-3. A small circle in the middle of the screen while Lara walks.
-4. Different settings for walking and aiming.
-5. Flick stick.
-6. Borderlands 2.
+3. Different settings for walking and aiming.
+4. Flick stick.
+5. Borderlands 2.
 
 ## Good to know
 

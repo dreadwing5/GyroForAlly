@@ -64,6 +64,15 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
         return false;
     }
 
+    public override View Watch()
+    {
+        var kinds = hook?.KindsInUse() ?? 0;
+        Turn(0, 0); // NOTE: tells the time, so that the next answer is about the cameras from now on
+        return (kinds & 2) != 0 ? View.Aiming
+            : (kinds & 1) != 0 ? View.Walking
+            : View.Nothing;
+    }
+
     public override IEnumerable<string> Describe()
     {
         foreach (var (memory, camera, kind) in Cameras())

@@ -39,15 +39,16 @@ sealed class CameraHook
 
     readonly GameMemory memory;
     readonly uint data;
+    readonly Kind[] kinds;
     int yaw;
     int pitch;
 
     /// <summary>A class of cameras: its list of functions, and where its objects keep the angles, in radians.</summary>
     internal readonly record struct Kind(string Name, uint Functions, uint Yaw, uint Pitch);
 
-    CameraHook(GameMemory memory, uint data)
+    CameraHook(GameMemory memory, uint data, Kind[] kinds)
     {
-        (this.memory, this.data) = (memory, data);
+        (this.memory, this.data, this.kinds) = (memory, data, kinds);
         memory.TryRead(data + Yaw, out yaw);
         memory.TryRead(data + Pitch, out pitch);
     }
@@ -87,7 +88,7 @@ sealed class CameraHook
         }
         Span<uint> ours = [FunctionAt(code, 0), FunctionAt(code, 1)];
         if (SetSlots(memory, kinds, ours))
-            return new(memory, data);
+            return new(memory, data, kinds);
         SetSlots(memory, kinds, originals);
         return null;
     }
@@ -99,6 +100,25 @@ sealed class CameraHook
         this.pitch = unchecked(this.pitch + (int)Math.Round(pitch / Unit));
         ReadOnlySpan<int> all = [unchecked((int)milliseconds), this.yaw, this.pitch];
         return memory.TryWrite(data, MemoryMarshal.AsBytes(all));
+    }
+
+    /// <summary>The kinds of the cameras that the game has updated lately: 1 for the first, 2 for the second, 3 for both.</summary>
+    public int KindsInUse()
+    {
+        Span<uint> table = stackalloc uint[Rows * RowLength / 4];
+        if (!memory.TryRead(data + Tick, out uint tick) || !memory.TryRead(data + FirstRow, MemoryMarshal.AsBytes(table)))
+            return 0;
+        var found = 0;
+        for (var row = 0; row < table.Length; row += RowLength / 4)
+        {
+            var (camera, last) = (table[row], table[row + 1]);
+            if (camera == 0 || unchecked(tick - last) > Pause || !memory.TryRead(camera, out uint functions))
+                continue;
+            for (var i = 0; i < kinds.Length; i++)
+                if (kinds[i].Functions == functions)
+                    found |= 1 << i;
+        }
+        return found;
     }
 
     static uint SlotOf(Kind kind) => kind.Functions + UpdateSlot * 4;
