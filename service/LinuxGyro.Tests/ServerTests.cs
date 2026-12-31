@@ -34,16 +34,16 @@ public sealed class ServerTests
     }
 
     [Theory]
-    [InlineData(20, 0, true)]
-    [InlineData(-15, 0, false)]
-    [InlineData(0, -10, true)]
-    public void AFakeTurnAddsUp(double yaw, double pitch, bool hold)
+    [InlineData(20, 0)]
+    [InlineData(-15, 0)]
+    [InlineData(0, -10)]
+    public void AFakeTurnAddsUp(double right, double up)
     {
-        var motion = new FakeTurn(yaw, pitch, TimeSpan.FromSeconds(2), hold, TimeSpan.Zero, 0).Motion(0).ToList();
-        Assert.Equal(-yaw, motion.Sum(m => m.Sample.Turning.Y) / 250, 0.05);
-        Assert.Equal(pitch, motion.Sum(m => m.Sample.Turning.X) / 250, 0.05);
-        Assert.Equal(hold ? 500 : 0, motion.Count(m => m.Pad.Buttons == Buttons.LeftTrigger && m.Pad.LeftTrigger == 255));
-        Assert.Equal(Math.Cos(double.DegreesToRadians(pitch)), motion[^1].Sample.Acceleration.Y, 0.001);
+        var motion = new FakeMotion(250).Turn(right, up, TimeSpan.FromSeconds(2)).ToList();
+        Assert.Equal(500, motion.Count);
+        Assert.Equal(-right, motion.Sum(m => m.Turning.Y) / 250, 0.05);
+        Assert.Equal(up, motion.Sum(m => m.Turning.X) / 250, 0.05);
+        Assert.Equal(Math.Cos(double.DegreesToRadians(up)), motion[^1].Acceleration.Y, 0.001);
     }
 
     static Socket Client(int port)

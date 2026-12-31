@@ -9,6 +9,10 @@ const string Usage = """
                     [--no-hold]            do not hold the left trigger, so that the gyro stays off
                     [--wait N]             seconds to wait for the mod (5)
                     [--port N]             another port leaves the service alone
+    linux-gyro record <file>               write down what the controller sends until stopped
+    linux-gyro drive                       do what stdin says, line by line:
+                                           turn <right> <up> <seconds>, mouse <right> <down> <seconds>,
+                                           wait <seconds>, hold, release
     """;
 
 using var stop = new CancellationTokenSource();
@@ -27,16 +31,31 @@ try
             new Server(port).Run(stop.Token);
             return 0;
         case ["fake", .. var rest]:
-            return Fake(new Options(rest)).Run(stop.Token);
+            return Fake(new Options(rest));
+        case ["record", var path]:
+            return Recorder.Run(path, stop.Token);
+        case ["drive"]:
+            using (var controller = new FakeController(Dsu.Port, stop.Token))
+                new Drive(controller, stop.Token).Run(Console.In);
+            return 0;
         default:
             Console.Error.WriteLine(Usage);
             return 2;
     }
 }
+catch (OperationCanceledException)
+{
+    return 1;
+}
 catch (FormatException e)
 {
     Console.Error.WriteLine(e.Message);
     return 2;
+}
+catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+{
+    Console.Error.WriteLine(e.Message);
+    return 1;
 }
 catch (System.Net.Sockets.SocketException e)
 {
@@ -44,22 +63,31 @@ catch (System.Net.Sockets.SocketException e)
     return 1;
 }
 
-static FakeTurn Fake(Options options)
+int Fake(Options options)
 {
-    var turn = new FakeTurn(
-        options.Number("--yaw", 0),
-        options.Number("--pitch", 0),
-        TimeSpan.FromSeconds(options.Number("--seconds", 2)),
-        !options.Has("--no-hold"),
-        TimeSpan.FromSeconds(options.Number("--wait", 5)),
-        (int)options.Number("--port", Dsu.Port)
-    );
+    var right = options.Number("--yaw", 0);
+    var up = options.Number("--pitch", 0);
+    var time = TimeSpan.FromSeconds(options.Number("--seconds", 2));
+    var holdTrigger = !options.Has("--no-hold");
+    var patience = TimeSpan.FromSeconds(options.Number("--wait", 5));
+    var port = (int)options.Number("--port", Dsu.Port);
     options.End();
-    if (turn is { Yaw: 0, Pitch: 0 })
+    if (right == 0 && up == 0)
         throw new FormatException("give --yaw or --pitch");
-    if (turn.Duration < TimeSpan.FromSeconds(0.1))
+    if (time < TimeSpan.FromSeconds(0.1))
         throw new FormatException("--seconds must be at least 0.1");
-    return turn;
+
+    using var controller = new FakeController(port, stop.Token);
+    if (!controller.WaitForMod(patience))
+    {
+        Console.Error.WriteLine("the mod does not ask for motion; is the game running with the mod in it?");
+        return 1;
+    }
+    controller.Rest(TimeSpan.FromSeconds(3), holdTrigger: false); // NOTE: at rest first, so that the mod can calibrate
+    controller.Turn(right, up, time, holdTrigger);
+    controller.Rest(TimeSpan.FromSeconds(0.5), holdTrigger: false);
+    Console.WriteLine(FormattableString.Invariant($"sent yaw {right}, pitch {up} degrees over {time.TotalSeconds} s"));
+    return 0;
 }
 
 void Stop(PosixSignalContext context)

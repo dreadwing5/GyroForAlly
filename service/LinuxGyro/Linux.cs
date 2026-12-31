@@ -58,6 +58,13 @@ static unsafe partial class Linux
                 throw Error("ioctl");
     }
 
+    /// <summary>Gives a device a number.</summary>
+    public static void Tell(int handle, uint request, int value)
+    {
+        if (ioctl(handle, request, (byte*)value) < 0)
+            throw Error("ioctl");
+    }
+
     public static void Wait(Span<Watch> watches, int milliseconds)
     {
         fixed (Watch* start = watches)
