@@ -1,0 +1,11 @@
+{
+  "name": "TR2013 Gyro",
+  "author": "TR2013Gyro",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["gyro", "controller"],
+    "description": "Settings for the TR2013Gyro mod (Tomb Raider 2013 gyro aiming).",
+    "image": ""
+  }
+}

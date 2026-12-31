@@ -1,0 +1,51 @@
+# Decisions
+
+What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
+
+## 2026-12-31: The PC has the main copy, the Ally builds and runs
+
+**Decision.** The repo lives on the owner's PC as `linux-gyro`. The Ally keeps its folder `~/development/TR2013Gyro`, and changes go there with `tools/ally.sh`.
+
+**Why.** The owner wants to control the Ally from the PC. The code had no commit yet, and the session that made it was already gone.
+
+**Trade-off.** Two copies can drift apart. `diff` shows it, and `push` never replaces a newer file or deletes one.
+
+**Revisit when** the mod is built on the PC, or the Ally clones from GitHub.
+
+## 2026-11-24: Settings in a Decky panel
+
+**Decision.** The settings file is the only place settings live. A Decky plugin edits it, with Steam's look and button names.
+
+**Why.** The owner wanted to change the button and the sensitivity from Steam's menu or the game's. Adding to the game's own menu would mean changing the game's interface.
+
+**Trade-off.** Decky must match the Steam client, and the panel shows only in Gaming Mode and Big Picture.
+
+**Revisit when** Decky breaks again, or other games are added.
+
+## 2026-11-24: A motion service on Linux instead of a pad with gyro in Wine
+
+**Decision.** A small Python service reads the gyro and sends it over DSU. Steam Input stays on for buttons.
+
+**Why.** Handing the real controller to Wine cost the 8BitDo its buttons, and the Ally had to pretend to be a DualSense Edge. DSU is a known protocol, and nothing in it depends on the game.
+
+**Trade-off.** One more thing that must run, and a udev rule that needs root once.
+
+**Revisit when** Proton passes motion through on its own.
+
+## 2026-11-24: Mouse movement instead of a camera hook
+
+**Decision.** The mod moves the camera by sending mouse movement.
+
+**Why.** It works without knowing the game's insides.
+
+**Trade-off.** The scale must be found by hand (`MouseCountsPerDegree`), and mouse and pad input are mixed.
+
+**Revisit when** aiming feels limited by it. `InstallCameraHook` is where the other way would go.
+
+## 2026-11-24: Hold the left trigger
+
+**Decision.** The gyro is on only while the left trigger is held.
+
+**Why.** The owner's choice, after trying always on and the right trigger. The left trigger aims in this game.
+
+**Trade-off.** No gyro for looking around, unless another button or mode is chosen in the panel.

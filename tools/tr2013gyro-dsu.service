@@ -1,0 +1,10 @@
+[Unit]
+Description=TR2013Gyro DSU motion server (controller gyro -> 127.0.0.1:26760)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/development/TR2013Gyro/tools/tr2013gyro-dsu.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
