@@ -48,7 +48,7 @@ Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 
 
 ## Next
 
-The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/linux-gyro/games`, and no mod in the game. It is **on the Ally since 2026-12-31 and switched on for Tomb Raider**; the mod's log confirms that it gets no motion any more. The owner has not said yet how it feels.
+The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/linux-gyro/games`, and no mod in the game. It is **on the Ally since 2026-12-31 and switched on for Tomb Raider**; the mod's log confirms that it gets no motion any more. Asked whether it feels the same, better or worse than the mod, the owner said "good".
 
 1. **Try it in Tomb Raider.** It should feel the same as the mod. Deleting `~/.config/linux-gyro/games/203160.ini` on the Ally brings the mod back at once. Installing with `tools/ally.sh service` pauses the gyro for a moment, so only when the owner says so.
 2. **Calibrate.** `MouseCountsPerDegree` is still the first guess of 10. From two steps of `tools/remote/circle.sh` it should be about 19 (17 to 22, because the game's field of view is not known). So at the setting of 4.8 the camera really turns about 2.5 times as far as the hands. A whole circle gives the exact number; the test needs the trigger held for about 25 s after it starts. Then change both numbers so that it feels the same, and ask before saving them.
