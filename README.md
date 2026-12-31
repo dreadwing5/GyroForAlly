@@ -31,6 +31,15 @@ I got it working in the end, and then removed it. I just want to press install a
 
 It works by moving a virtual mouse, so any shooter that accepts a mouse should work. So far I've only tested it in Tomb Raider.
 
+## What it can't do
+
+The plugin has no access to the game itself, and that has a price:
+
+- **Flick stick:** not supported.
+- **Different settings for aiming and looking around**, like PUBG Mobile has: not yet. One set of settings covers the whole game.
+- **Zoom:** it can't tell when you look through a scope, so it won't slow down for you.
+- **Some games only take a mouse while you aim.** Tomb Raider is one, so there's no gyro while you run around.
+
 **Please stick to single-player games.** Anti-cheat could mistake it for a cheat and ban you.
 
 ## Install
