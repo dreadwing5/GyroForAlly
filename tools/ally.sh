@@ -37,6 +37,7 @@ service)  # builds the motion service here, then swaps it in and restarts it the
 panel)  # builds the Decky panel here and installs it there; asks for the password of the Ally
     (cd panel && pnpm install --frozen-lockfile --ignore-scripts --silent && pnpm run build)
     wake
+    "${SSH[@]}" "$HOST" 'mkdir -p ~/.local/share/gyro-for-ally/panel' </dev/null
     rsync -e "${SSH[*]}" -tR panel/./{main.py,plugin.json,package.json,dist/index.js,install.sh} "$HOST:.local/share/gyro-for-ally/panel/"
     "${SSH[@]}" -t "$HOST" '~/.local/share/gyro-for-ally/panel/install.sh' ;;
 run) shift; [ $# -gt 0 ] || { echo "run what?" >&2; exit 2; }
