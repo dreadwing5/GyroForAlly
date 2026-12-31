@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tries Gyro4All in Tomb Raider instead of our gyro, to compare how they feel. Close the game first.
-# Usage: gyro4all.sh on <folder with the unpacked x86 release> | off | status
+# Usage: gyro4all.sh on <folder with the unpacked x86 release> | play | off | status
 set -euo pipefail
 GAME="${GAME:-$HOME/.local/share/Steam/steamapps/common/Tomb Raider}"
 OURS="${XDG_CONFIG_HOME:-$HOME/.config}/linux-gyro/games/203160.ini"
@@ -35,6 +35,16 @@ on)
     swap "$MOD" "$MOD.off"
     swap "$OURS" "$OURS.off"
     for f in "${OLD[@]}"; do swap "$f" "$f.off"; done ;;
+play)
+    # OpenGamepadUI sets the controls back to the Deck pad a moment after a game starts.
+    "$(dirname "$0")/game.sh" start
+    since="$(date '+%F %T')"  # after the start: closing a game resets them too
+    for _ in $(seq 12); do
+        if journalctl -u inputplumber --since "$since" -o cat --no-pager | grep -q 'Setting target devices.*deck-uhid'; then break; fi
+        sleep 1
+    done
+    controls ds5-edge
+    exit 0 ;;
 off)
     closed
     if compgen -G "$GAME/Gyro4All/*.ini" >/dev/null; then mkdir -p "$KEPT" && cp "$GAME"/Gyro4All/*.ini "$KEPT/"; fi
