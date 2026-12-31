@@ -24,7 +24,6 @@ And since the camera is in our hands, there's a lot more to try. Next on my list
 - slowing down when you zoom in
 - different settings for walking and aiming, like Call of Duty: Mobile has
 - flick stick
-- more games
 
 ## What you can change
 
@@ -37,9 +36,14 @@ You do all of it from the Quick Access menu while you play, and every game keeps
 
 ![Choosing the buttons that turn the gyro on](docs/buttons.png)
 
-## Which games
+## Supported games
 
-The plugin is always there, but it only does something in games it knows. Every game keeps its camera somewhere else, so each one has to be added by hand. For now that's only the Steam version of Tomb Raider. Everywhere else, use Steam's gyro.
+| Game | |
+|---|---|
+| Tomb Raider (2013), Steam version | supported |
+| Borderlands 2 | planned |
+
+Every game keeps its camera somewhere else, so each one has to be added by hand. They all come with the plugin, so there's nothing extra to download. Everywhere else, use Steam's gyro.
 
 **Single-player games only.** It changes the game's memory while it runs, and in an online game anti-cheat could ban you for that.
 
