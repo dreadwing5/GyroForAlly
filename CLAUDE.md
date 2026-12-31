@@ -4,8 +4,8 @@ Gyro aiming for Tomb Raider (2013) on Linux. The mod itself is called `TR2013Gyr
 
 ## Two computers
 
-- **This PC** (Ubuntu) holds this repo, which is the main copy. It has no MinGW, no game and no controller to test with.
-- **The ROG Ally** (Bazzite, `ssh ally`) builds and runs everything, from `~/development/TR2013Gyro`. The motion service starts from that path, so do not rename or move it.
+- **This PC** (Ubuntu) holds this repo, which is the main copy. It builds the motion service, but has no MinGW, no game and no controller to test with.
+- **The ROG Ally** (Bazzite, `ssh ally`) builds the mod and runs everything. The project is in `~/development/TR2013Gyro` there, the motion service is `~/.local/bin/linux-gyro`.
 
 `tools/ally.sh` is the way from here to there:
 
@@ -14,6 +14,7 @@ Gyro aiming for Tomb Raider (2013) on Linux. The mod itself is called `TR2013Gyr
 | `tools/ally.sh diff` | lists files that differ (`*deleting` = only on the Ally) |
 | `tools/ally.sh push` | copies changes over; files that are newer on the Ally are kept, nothing is deleted |
 | `tools/ally.sh deploy` | builds there and installs the mod; refuses while the game runs |
+| `tools/ally.sh service` | builds the motion service here, installs it there and restarts it |
 | `tools/ally.sh run <command>` | runs a command in the project folder there |
 
 Run `diff` before `push`, in case something was changed on the Ally.
@@ -23,6 +24,7 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 ## Rules
 
+- The owner does not like Python. New code on the Linux side is C# (.NET 10, Native AOT), in `service/`. Two exceptions, both agreed: `decky-plugin/main.py`, because Decky only loads Python, and the mod in C++ with CMake, because it is a 32-bit Windows DLL inside the game.
 - The owner is playing on that machine. Never stop the game without asking: `game.sh stop` loses everything since the last checkpoint.
 - `TR2013Gyro.ini` in the game folder holds the owner's own tuning. Never overwrite it; `reference/TR2013Gyro.ini` is a copy from 2026-12-31.
 - Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read the traps in `docs/how-it-works.md` first.
@@ -33,7 +35,7 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 ## Check a change
 
-1. Motion service: `python3 -m py_compile tools/tr2013gyro-dsu.py`, push, then `systemctl --user restart tr2013gyro-dsu` on the Ally and read `journalctl --user -u tr2013gyro-dsu`.
+1. Motion service: in `service/`, `dotnet csharpier format .` (once: `dotnet tool restore`) and `dotnet test LinuxGyro.Tests`. Then `tools/ally.sh service`, and read `journalctl --user -u tr2013gyro-dsu` on the Ally.
 2. Mod: push, deploy, start the game, then `tools/remote/game.sh log`.
-3. Movement: `tools/remote/fake-gyro.py --yaw 20` with the game in front. How it feels can only be judged by the owner, holding the Ally.
+3. Movement: `~/.local/bin/linux-gyro fake --yaw 20` on the Ally, with the game in front. With `--no-hold` the camera stays still, which is enough to see in the log that motion arrives. How it feels can only be judged by the owner, holding the Ally.
 4. Panel: build it on the Ally, let the owner run `decky-plugin/install.sh`, and look in Gaming Mode.

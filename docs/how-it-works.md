@@ -12,7 +12,7 @@ The gyro and the buttons take different ways. Steam gives the game an ordinary X
 
 **Mod** (`src/main.cpp`, 32-bit, built with MinGW). `version.dll` is the Ultimate ASI Loader and loads `TR2013Gyro.asi` with the game. About 1000 times a second it takes the newest motion, removes drift (GamepadMotionHelpers), converts it to Player Space, applies tightening, smoothing and sensitivity, and sends mouse movement. It moves nothing unless the game is in front and the gyro button is held. Without the service it falls back to SDL, which only helps if the game sees a pad with motion sensors. The settings file is read again within 0.5 s of a change. The log is `TR2013Gyro.log` in the game folder, new at each start.
 
-**Motion service** (`tools/tr2013gyro-dsu.py`, user service `tr2013gyro-dsu`, plain Python). It speaks DSU, also known as cemuhook, on `127.0.0.1:26760`. It finds controllers in two ways:
+**Motion service** (`service/`, C#, the program `linux-gyro`, run by the user service `tr2013gyro-dsu`). It speaks DSU, also known as cemuhook, on `127.0.0.1:26760`. It finds controllers in two ways:
 
 - Motion sensors in evdev, such as "Pro Controller (IMU)" for the 8BitDo. The udev rule lets it read them without root.
 - Steam Deck reports in hidraw (`28de:1205`, or `28de:12fd` from InputPlumber on the Ally).
@@ -21,7 +21,7 @@ It serves whichever controller last had a button pressed. The back buttons trave
 
 **Panel** (`decky-plugin/`). `main.py` edits the settings file line by line, so comments stay. "Set by pressing a button" listens to the motion service. Only the keys listed in `EDITABLE` can be changed.
 
-**Remote helpers** (`tools/remote/`). `fake-gyro.py` stops the service, takes its place, sends a turn and starts it again, also when it is interrupted.
+**Test helpers.** `tools/remote/` starts the game and takes screenshots, on the desktop and in Gaming Mode. `linux-gyro fake` stops the service, takes its place, sends a turn and starts it again, also when it is interrupted.
 
 ## On the Ally, outside this repo
 
@@ -33,7 +33,7 @@ It serves whichever controller last had a button pressed. The back buttons trave
 | In `user.reg` | `[Software\\Wine\\DllOverrides]`: `"version"="native,builtin"` |
 | In `system.reg` | `[System\\ControlSet001\\Services\\winebus]`: `EnableHidraw` = `054C:0DF2`, `054C:0CE6` (from the first approach) |
 | udev rule | `/etc/udev/rules.d/70-tr2013gyro-imu.rules` |
-| Service | `~/.config/systemd/user/tr2013gyro-dsu.service` |
+| Service | `~/.local/bin/linux-gyro`, `~/.config/systemd/user/tr2013gyro-dsu.service` |
 | Panel | `~/homebrew/plugins/TR2013Gyro` (owned by root) |
 | Build container | distrobox `tr-dev`, Fedora 44 |
 | Steam launch options | `-norestrictions -nomemrestrict -managed`, not needed by the mod |
@@ -70,6 +70,9 @@ Steam Input is on for both controllers.
 - A perfectly even turn can look like a controller at rest, and the automatic calibration would cancel it. Fake turns therefore ease in and out and carry a little noise.
 - Calibration is kept per controller, by the id the service sends.
 
+**Gaming Mode**
+- `focus=1` in the mod's log does not mean that Tomb Raider is in front. With another game in front and Tomb Raider behind it, the log still said so. Take a screenshot before a test.
+
 **Decky**
 - If Decky and Steam do not match, the whole Decky tab is gone, which looks like a broken plugin. With the stable Steam client of 2026-11-24, v3.2.1 failed (`window.App?.BFinishedInitStageOne is not a function`) and so did v4.0.0-pre1, which `ujust setup-decky install` chose (`Cannot read properties of undefined (reading 'jsx')`). v3.3.1 works.
 - To diagnose, look for `window.DeckyPluginLoader` in SharedJSContext through CEF debugging on `127.0.0.1:8080` and read the console errors before reinstalling anything.
@@ -82,6 +85,6 @@ Steam Input is on for both controllers.
 
 1. `tools/remote/game.sh status`: is the service active?
 2. `journalctl --user -u tr2013gyro-dsu -n 20`: is a controller found and active, and has a client subscribed?
-3. `tools/remote/game.sh log`: `Gyro source: DSU`, then `active=1` with the trigger held and `focus=1`.
+3. `tools/remote/game.sh log`: `Gyro source: DSU`, then `active=1` with the trigger held and `focus=1`. In Gaming Mode, look at the screen too.
 4. No new log at all: the mod did not load. Check `version.dll` and the override.
 5. Ally's own gyro only: check that InputPlumber still offers `28de:12fd`.

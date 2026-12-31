@@ -7,20 +7,22 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 - **Gyro in the game** with the 8BitDo Ultimate 2 and with the Ally's own controls. The owner on the first: "now it works amazing".
 - **Hold to aim:** the gyro moves the camera only while the left trigger is held.
 - **Switching controllers:** the one that last had a button pressed is used, each with its own calibration.
-- **Steam panel** installed in Decky, same files as in this repo. Decky Loader is at v3.3.1.
-- **Remote helpers:** `game.sh start`, `status` and `log`, `shot.sh` on the desktop, and `fake-gyro.py`. The mod read a fake 20° turn in 2 s as 115.9°/s, where 116 was expected (peak 20°/s × sensitivity 5.8).
+- **Steam panel** installed in Decky, same as in this repo but for a comment. Decky Loader is at v3.3.1.
+- **Motion service in C#**, on the Ally since 2026-12-31. Side by side with the Python one it replaced, 5902 of 5902 live readings from the Ally were the same.
+- **Test helpers:** `game.sh start`, `status` and `log`, `shot.sh` on the desktop and in Gaming Mode, and `linux-gyro fake`. The mod read a fake 20° turn in 2 s as 116.1°/s, where 116 was expected (peak 20°/s × sensitivity 5.8).
 
-The mod in the game folder is the build of 2026-11-24 17:57. Building this repo again gives the same file apart from 8 bytes, probably the time stamp and checksum, and exactly the same panel.
+The mod in the game folder is the build of 2026-11-24 17:57. Building this repo again gives the same file apart from 8 bytes, probably the time stamp and checksum, and exactly the same panel. Since then only a comment in the settings file it writes has changed.
 
 ## Not tested
 
-- The camera moving from a fake turn. The game was behind the browser, and the mod only acts when the game is in front.
-- `game.sh stop`, and `shot.sh` in Gaming Mode.
+- The C# service with a real 8BitDo: its buttons, and switching its motion sensor on again. Checked so far against recorded output of the Python one, and with a virtual sensor.
+- The camera moving from a fake turn. On the first try the game was behind the browser, and the mod only acts when the game is in front.
+- `game.sh stop`.
 - The panel as last installed (on/off switch, L4/R4 names, set by pressing a button): no reply about it is on record.
 
 ## Next
 
-1. **Finish the camera test.** The owner opens the game in front, with Lara standing still in an open area. Then on the Ally: `shot.sh`, `fake-gyro.py --yaw 20`, `shot.sh`, and compare.
+1. **Finish the camera test.** The owner opens the game in front, with Lara standing still in an open area. Then on the Ally: `shot.sh`, `linux-gyro fake --yaw 20`, `shot.sh`, and compare.
 2. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10, and the owner's sensitivity is 5.8 while the panel's slider ends at 6. Find the number at which sensitivity 1.0 turns the camera 1:1, then scale the sensitivity down so that it feels the same.
 3. **Decide about other games.** The owner asked "why can't we make the plugin generic so that it will work with other games?". The answer is lost. The motion service, the gyro maths and the panel hardly depend on the game; the loader's DLL name, the output scale, the app id and the names do.
 4. **Camera hook** (`InstallCameraHook` in `src/main.cpp`, an empty TODO): turn the camera directly instead of moving the mouse. Find the camera yaw with PINCE, confirm it in Ghidra, hook it with MinHook. Only worth it if the mouse way falls short.
@@ -47,4 +49,4 @@ Made on the Ally on 2026-11-24 in one Claude session (15:58 to 18:01). Claude Co
 | 17:56 | "can we use the steam like ui for setting up the gyro button", "l4 and r4" | Steam's button names, set by pressing |
 | 17:59 | "why can't we make the plugin generic" | open |
 
-The settings file was last changed on 2026-11-25. On 2026-12-31 the remote helpers were added, and the project moved to the PC.
+The settings file was last changed on 2026-11-25. On 2026-12-31 the remote helpers were added, the project moved to the PC, and the motion service was rewritten in C#. The Python version is in the first commit.

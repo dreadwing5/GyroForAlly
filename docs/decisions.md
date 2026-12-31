@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: The motion service in C#
+
+**Decision.** The motion service and the fake turn are one native C# program, built on the PC. Decky's `main.py` stays Python, and the mod stays C++ with CMake.
+
+**Why.** The owner does not like Python. Decky loads nothing else, which the owner accepted. The mod is a 32-bit Windows DLL: .NET cannot build that natively from Linux, and a second runtime inside an old game is a risk without a gain.
+
+**Trade-off.** The Ally cannot build the service itself; `tools/ally.sh service` does it from the PC. In return it needs no .NET there, and about half the processor time of before.
+
+**Revisit when** .NET can build Windows programs on Linux, or Decky takes other languages.
+
 ## 2026-12-31: The PC has the main copy, the Ally builds and runs
 
 **Decision.** The repo lives on the owner's PC as `linux-gyro`. The Ally keeps its folder `~/development/TR2013Gyro`, and changes go there with `tools/ally.sh`.
@@ -24,7 +34,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 ## 2026-11-24: A motion service on Linux instead of a pad with gyro in Wine
 
-**Decision.** A small Python service reads the gyro and sends it over DSU. Steam Input stays on for buttons.
+**Decision.** A small service reads the gyro and sends it over DSU. (In Python at first.) Steam Input stays on for buttons.
 
 **Why.** Handing the real controller to Wine cost the 8BitDo its buttons, and the Ally had to pretend to be a DualSense Edge. DSU is a known protocol, and nothing in it depends on the game.
 

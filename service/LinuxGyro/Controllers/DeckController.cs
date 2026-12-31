@@ -1,0 +1,102 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+
+namespace LinuxGyro.Controllers;
+
+/// <summary>A Steam Deck, or the ROG Ally, whose controls InputPlumber shows as a Steam Deck.</summary>
+sealed class DeckController(string device, string name) : Controller(device, name)
+{
+    const double DegreesPerCount = 2000.0 / 32768;
+    const double DeckGravityPerCount = 2.0 / 32768;
+    const double StandardGravity = 9.80665;
+    const double SmallestDeckLength = 1000;
+    const int TriggerPulled = 76;
+    const int FullTrigger = 32767;
+    const int ShortestReport = 48;
+    const int LongestReport = 128;
+
+    static readonly (uint Bit, Buttons Button)[] buttonBits =
+    [
+        (0x00000001, Buttons.RightTrigger),
+        (0x00000002, Buttons.LeftTrigger),
+        (0x00000004, Buttons.RightShoulder),
+        (0x00000008, Buttons.LeftShoulder),
+        (0x00000010, Buttons.North),
+        (0x00000020, Buttons.East),
+        (0x00000040, Buttons.West),
+        (0x00000080, Buttons.South),
+        (0x00000100, Buttons.Up),
+        (0x00000200, Buttons.Right),
+        (0x00000400, Buttons.Left),
+        (0x00000800, Buttons.Down),
+        (0x00001000, Buttons.View),
+        (0x00002000, Buttons.Home),
+        (0x00004000, Buttons.Menu),
+        (0x00008000, Buttons.LeftBack),
+        (0x00010000, Buttons.RightBack),
+        (0x00400000, Buttons.LeftStick),
+        (0x04000000, Buttons.RightStick),
+    ];
+
+    static readonly (uint Bit, Buttons Button)[] upperBackBits = [(0x200, Buttons.LeftBack), (0x400, Buttons.RightBack)];
+
+    readonly int handle = Linux.OpenToRead(device);
+
+    public override IReadOnlyList<int> Handles => [handle];
+
+    public override void Read(int _, List<Sample> samples)
+    {
+        Span<byte> report = stackalloc byte[LongestReport];
+        while (Linux.Read(handle, report) is > 0 and var length)
+        {
+            var now = (ulong)Stopwatch.GetElapsedTime(0).TotalMicroseconds;
+            if (!TryDecode(report[..length], now, out var pad, out var sample))
+                continue;
+            Pad = pad;
+            samples.Add(sample);
+        }
+    }
+
+    internal static bool TryDecode(ReadOnlySpan<byte> report, ulong microseconds, out Pad pad, out Sample sample)
+    {
+        (pad, sample) = (default, default);
+        if (report.Length < ShortestReport || report[0] != 1 || report[2] != 9)
+            return false;
+
+        var buttons =
+            Pick(BinaryPrimitives.ReadUInt32LittleEndian(report[8..]), buttonBits) | Pick(BinaryPrimitives.ReadUInt32LittleEndian(report[12..]), upperBackBits);
+        var left = Trigger(report[44..]);
+        var right = Trigger(report[46..]);
+        if (left > TriggerPulled)
+            buttons |= Buttons.LeftTrigger;
+        if (right > TriggerPulled)
+            buttons |= Buttons.RightTrigger;
+        pad = new(buttons, left, right);
+
+        int ax = Short(report[24..]);
+        int ay = Short(report[26..]);
+        int az = Short(report[28..]);
+        // NOTE: InputPlumber sends whole m/s² here, a real Deck counts of 1/16384 g.
+        var gravity = Math.Sqrt((double)ax * ax + (double)ay * ay + (double)az * az) > SmallestDeckLength ? DeckGravityPerCount : 1 / StandardGravity;
+        sample = new(
+            microseconds,
+            new(ax * gravity, az * gravity, -ay * gravity),
+            new(Short(report[30..]) * DegreesPerCount, Short(report[34..]) * DegreesPerCount, -Short(report[32..]) * DegreesPerCount)
+        );
+        return true;
+    }
+
+    static Buttons Pick(uint held, (uint Bit, Buttons Button)[] bits)
+    {
+        var buttons = Buttons.None;
+        foreach (var (bit, button) in bits)
+            if ((held & bit) != 0)
+                buttons |= button;
+        return buttons;
+    }
+
+    static byte Trigger(ReadOnlySpan<byte> place) =>
+        (byte)Math.Min(byte.MaxValue, BinaryPrimitives.ReadUInt16LittleEndian(place) * byte.MaxValue / FullTrigger);
+
+    static short Short(ReadOnlySpan<byte> place) => BinaryPrimitives.ReadInt16LittleEndian(place);
+}

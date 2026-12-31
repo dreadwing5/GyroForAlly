@@ -31,7 +31,7 @@ BUTTONS = {
     "dpup", "dpdown", "dpleft", "dpright",
 }
 
-# DSU button bits (as sent by tools/tr2013gyro-dsu.py) -> ini button name.
+# DSU button bits (as sent by the motion service) -> ini button name.
 # (byte offset in the pad-data packet, bit) ; order = priority when several go down together.
 DSU_BUTTON_BITS = [
     (37, 0x01, "lefttrigger"), (37, 0x02, "righttrigger"), (39, 0x02, "l4"), (39, 0x04, "r4"),

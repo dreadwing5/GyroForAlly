@@ -171,7 +171,7 @@ const char* kDefaultIni =
     "MouseCountsPerDegree=10\n"
     "\n"
     "[DSU]\n"
-    "; Read gyro from a DSU (cemuhook) server, e.g. tools/tr2013gyro-dsu.py on the Linux side.\n"
+    "; Read gyro from a DSU (cemuhook) server, e.g. linux-gyro on the Linux side.\n"
     "; Used whenever it is sending data; otherwise gyro comes from the gamepad via SDL.\n"
     "Enabled=1\n"
     "Port=26760\n"
