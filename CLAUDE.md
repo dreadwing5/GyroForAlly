@@ -36,7 +36,7 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 ## Check a change
 
-1. Motion service: in `service/`, `dotnet csharpier format .` (once: `dotnet tool restore`) and `dotnet test LinuxGyro.Tests`. After a change to the maths in `src/main.cpp`, run `LinuxGyro.Tests/Golden/make.sh` first and change `service/LinuxGyro/Aiming` with it. Then `tools/ally.sh service`, and read `journalctl --user -u tr2013gyro-dsu` on the Ally.
+1. Motion service: in `service/`, `dotnet csharpier format .` (once: `dotnet tool restore`) and `dotnet test LinuxGyro.Tests`. Run `LinuxGyro.Tests/Golden/make.sh` once in a new copy, or the tests with the owner's recorded play are skipped. After a change to the maths in `src/main.cpp`, run it again and change `service/LinuxGyro/Aiming` with it. Then `tools/ally.sh service`, and read `journalctl --user -u tr2013gyro-dsu` on the Ally.
 2. Mod: push, deploy, start the game, then `tools/remote/game.sh log`.
 3. Movement: `~/.local/bin/linux-gyro fake --yaw 20` on the Ally, with the game in front and the owner holding the real left trigger: the game takes the mouse only while aiming. With `--no-hold` the camera stays still, which is enough to see in the log that motion arrives. How it feels can only be judged by the owner, holding the Ally.
 4. Panel: build it on the Ally, let the owner run `decky-plugin/install.sh`, and look in Gaming Mode.

@@ -35,7 +35,7 @@ On the Ally, next to the running service and with aiming off, the new one saw To
 
 ## What the owner's play says
 
-Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 54 s of aiming, 54 shots. The owner's word: "too fast". The file is in `recordings/`, which stays off GitHub: the owner was told that recordings stay on their own computers.
+Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 54 s of aiming, 54 shots. The owner's word: "too fast". The files are in `recordings/`, each with the settings of that session. The owner asked to have them on GitHub. They hold only buttons, sticks, triggers and motion. `LinuxGyro.Tests/Golden/make.sh` makes the mod's answers to them, which are not in git.
 
 - 57 of 91 sideways aiming moves were followed by a move back, by half the way (median 54%). Up and down 66 of 120. Some of that is going to the next target, but it fits "too fast".
 - Taken at face value this asks for about two thirds of 5.8, near 4.

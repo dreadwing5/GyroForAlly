@@ -123,7 +123,7 @@ public sealed class AimTests
     }
 }
 
-/// <summary>Needs the owner's recorded play, which is not on GitHub.</summary>
+/// <summary>Needs the mod's answers to the owner's recorded play. They are too large for git, and Golden/make.sh makes them.</summary>
 sealed class RecordingsFactAttribute : FactAttribute
 {
     public static readonly string Folder = Path.Combine(SourceFolder(), "..", "..", "recordings");
@@ -131,7 +131,7 @@ sealed class RecordingsFactAttribute : FactAttribute
     public RecordingsFactAttribute()
     {
         if (!Directory.Exists(Folder) || Directory.GetFiles(Folder, "*.golden").Length == 0)
-            Skip = "no recordings with answers here; Golden/make.sh makes the answers";
+            Skip = "run Golden/make.sh once to compare with the owner's recorded play";
     }
 
     static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
