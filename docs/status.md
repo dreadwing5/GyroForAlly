@@ -14,7 +14,7 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 
 ## The tests
 
-`dotnet test LinuxGyro.Tests` in `service/`, 55 tests, 7 s, all passed on 2026-12-31:
+`dotnet test LinuxGyro.Tests` in `service/`, 56 tests, 7 s, all passed on 2026-12-31:
 
 - **Like the first version:** the same motion through the C++ of the old mod and through the service gives the same camera speed and the same mouse movement, for made-up motion and for all 362,000 readings of the owner's play. One difference is meant: when a sensor sends only zeros, the mod goes on turning and the service does not.
 - **Aiming:** a turn of 30° moves the mouse as far as it should, leaned back by 0, 30, 64, 90 and -20°. A steady hand stays still for a minute, with a sensor that has a bias of 0.9°/s.
@@ -48,10 +48,10 @@ The owner wants the gyro in other first and third person shooters, and a test su
 
 1. **Compare with Gyro4All in Tomb Raider.** Tried on 2026-12-31 after the Ally got Bazzite 45.20261228 with InputPlumber 0.86.1; the owner on Gyro4All: "okay this is good". Ours first did nothing there, because the trigger was not seen (fixed). The owner's word on ours next to it is open. `tools/remote/compare.sh ours | gyro4all | status` switches while the game runs, `tools/remote/gyro4all.sh on | off` sets it up with the game closed.
 2. **Compare in other games, without starting from scratch.** Left 4 Dead 2 and Portal 2 can start any map offline from the console, Borderlands 2 and Tomb Raider need a copy of a save at a good spot. Five tasks for each gyro: turn to a target behind, hold on something small, follow something, switch between three targets, stick and gyro together. The owner scores each without knowing which gyro is on.
-   **Tomb Raider's place is kept** since 2026-12-31: `tools/remote/savepoint.sh` on the Ally copies it into save slot 3 with the game closed, and the owner's progress stays in slot 1. The game saves over slot 3 while testing, so put it back before each test. Not yet tried whether the game lists a slot that was put there by hand. `lastcamp.dat` is shared by all slots. The saves are not in git.
+   **Tomb Raider's place is kept** since 2026-12-31: `tools/remote/savepoint.sh` on the Ally copies it into save slot 3 with the game closed, and the owner's progress stays in slot 1. The game saves over slot 3 while testing, so put it back before each test. Steam does not register a file that was put there by hand (not in `remotecache.vdf`), so the game must first save to slot 3 itself once. `lastcamp.dat` is shared by all slots. The saves are not in git.
 3. **Calibrate.** `MouseCountsPerDegree` in Tomb Raider is still the first guess of 10; from two steps of `tools/remote/circle.sh` it should be about 19. A whole circle gives the exact number. Then change both numbers so that the speed stays the same.
 4. **For each new game:** does it take mouse movement while a pad is in use, does the picture flicker between pad and keyboard hints, how many counts make a degree. Offline only, because of anti-cheat. The owner does not like the feel of Steam's own gyro.
-5. **The Ally as a Steam Deck pad** on InputPlumber 0.86.1: check the axes, see "Traps" in `how-it-works.md`.
+5. **Smoothing:** off in Tomb Raider on the Ally since 2026-12-31 (`SmoothingTime=0`), as a trial, because it delays slow movements by up to 0.125 s. The owner's word on it is open; `games/203160.ini` still has it on.
 6. **A clip at the top of the README.** The owner will film it later with a phone: hands, Ally and screen in one shot, 10 to 15 s. Show it to the owner before it goes on GitHub.
 
 A mouse from outside the game works in Tomb Raider (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `linux-gyro drive` turned the camera, and the same way back brought it to the very same picture.

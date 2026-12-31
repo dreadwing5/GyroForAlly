@@ -23,10 +23,27 @@ public sealed class DeckUnitsTests
         Assert.Equal(degreesPerSecond, after, 0.1);
     }
 
-    static double Turning(byte[] report)
+    [Fact]
+    public void TurnsTheFlippedAxisBack()
+    {
+        // The same pose and movement, as InputPlumber 0.81 and 0.86 send them: whole m/s² and counts, and Y the other way round.
+        var before = Report(0, 5, 9, 0);
+        var after = Report(0, -8192, 14746, 0);
+        BinaryPrimitives.WriteInt16LittleEndian(before.AsSpan(32), 1200);
+        BinaryPrimitives.WriteInt16LittleEndian(after.AsSpan(32), -1638);
+
+        var (old, now) = (Read(before), Read(after));
+        Assert.Equal(old.Turning.Z, now.Turning.Z, 0.1);
+        Assert.Equal(old.Acceleration.Y, now.Acceleration.Y, 0.05);
+        Assert.Equal(old.Acceleration.Z, now.Acceleration.Z, 0.05);
+    }
+
+    static double Turning(byte[] report) => Read(report).Turning.X;
+
+    static Sample Read(byte[] report)
     {
         Assert.True(DeckController.TryDecode(report, 0, out _, out var sample));
-        return DeckController.InTrueDegrees(report, sample).Turning.X;
+        return DeckController.Corrected(report, sample);
     }
 
     static byte[] Report(short x, short y, short z, short turning)

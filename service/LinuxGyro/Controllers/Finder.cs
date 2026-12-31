@@ -8,7 +8,9 @@ sealed class Finder
     const int AccelerometerProperty = 6;
     const string SteamVendor = "000028DE";
 
-    static readonly string[] deckProducts = ["00001205", "000012FD"];
+    const string InputPlumbersDeck = "000012FD";
+
+    static readonly string[] deckProducts = ["00001205", InputPlumbersDeck];
 
     readonly HashSet<string> complained = [];
 
@@ -42,7 +44,7 @@ sealed class Finder
         var lines = Text(folder, "device/uevent").Split('\n');
         if (Value(lines, "HID_ID=")?.Split(':') is not [_, SteamVendor, var product] || !deckProducts.Contains(product))
             return null;
-        var found = new DeckController(device, Value(lines, "HID_NAME=") ?? "Steam Deck");
+        var found = new DeckController(device, Value(lines, "HID_NAME=") ?? "Steam Deck", product == InputPlumbersDeck);
         Log.Say($"found {found.Name}: Steam Deck reports on {device}");
         return found;
     }

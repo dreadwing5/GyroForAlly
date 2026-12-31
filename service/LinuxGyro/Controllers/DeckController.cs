@@ -4,7 +4,8 @@ using System.Diagnostics;
 namespace LinuxGyro.Controllers;
 
 /// <summary>A Steam Deck, or the ROG Ally, whose controls InputPlumber shows as a Steam Deck.</summary>
-sealed class DeckController(string device, string name) : Controller(device, name)
+/// <param name="isInputPlumbers">Not a real Deck, but the pad of the same kind that InputPlumber makes.</param>
+sealed class DeckController(string device, string name, bool isInputPlumbers) : Controller(device, name)
 {
     const double DegreesPerCount = 2000.0 / 32768;
     const double DeckGravityPerCount = 2.0 / 32768;
@@ -56,7 +57,7 @@ sealed class DeckController(string device, string name) : Controller(device, nam
             if (!TryDecode(report[..length], now, out var pad, out var sample))
                 continue;
             Pad = pad;
-            samples.Add(InTrueDegrees(report[..length], sample));
+            samples.Add(isInputPlumbers ? Corrected(report[..length], sample) : sample);
         }
     }
 
@@ -97,10 +98,16 @@ sealed class DeckController(string device, string name) : Controller(device, nam
         return Math.Sqrt(x * x + y * y + z * z) <= SmallestDeckLength;
     }
 
-    internal static Sample InTrueDegrees(ReadOnlySpan<byte> report, Sample sample)
+    /// <summary>
+    /// Old versions of InputPlumber send other units, and 0.86 turns the Y axis of both sensors round, which makes a left-handed system of it:
+    /// tipping the device then turns gravity the wrong way. Versions from 0.82 to 0.85 have neither fault and cannot be told from 0.86.
+    /// </summary>
+    internal static Sample Corrected(ReadOnlySpan<byte> report, Sample sample)
     {
         var (x, y, z) = sample.Turning;
-        return HasOldUnits(report) ? sample with { Turning = new(x * OldTurningScale, y * OldTurningScale, z * OldTurningScale) } : sample;
+        if (HasOldUnits(report))
+            return sample with { Turning = new(x * OldTurningScale, y * OldTurningScale, z * OldTurningScale) };
+        return sample with { Turning = new(x, y, -z), Acceleration = sample.Acceleration with { Z = -sample.Acceleration.Z } };
     }
 
     static Buttons Pick(uint held, (uint Bit, Buttons Button)[] bits)
