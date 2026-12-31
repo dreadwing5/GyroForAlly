@@ -19,6 +19,8 @@ controls() {
         org.shadowblip.Input.CompositeDevice SetTargetDevices as 3 "$1" keyboard mouse
 }
 
+# Steam Input must be off for the game (Properties, Controller), or Gyro4All sees only Steam's pad, which has no gyro.
+
 # Gyro4All switches its gyro off when the game brings a Visual C++ library older than 14.40. Without these two the game
 # takes Proton's own.
 OLD=("$GAME/msvcp140.dll" "$GAME/vcruntime140.dll")
@@ -35,6 +37,7 @@ on)
     cp -r "$from/Gyro4All" "$GAME/"
     if [ -d "$KEPT" ]; then cp "$KEPT"/*.ini "$GAME/Gyro4All/"; fi
     cp "$from/winmm.dll" "$GAME/gyro4all.asi"
+    sed -i "s/^XInput=1/XInput=2/" "$GAME/Gyro4All/Gyro4All.ini"  # the game misreads a DualSense, so it gets only an Xbox pad
     swap "$MOD" "$MOD.off"
     swap "$OURS" "$OURS.off"
     for f in "${OLD[@]}"; do swap "$f" "$f.off"; done ;;
