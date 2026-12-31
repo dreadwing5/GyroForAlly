@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Tries Gyro4All in Tomb Raider instead of our gyro, to compare how they feel. Close the game first.
+# Usage: gyro4all.sh on <folder with the unpacked x86 release> | off | status
+set -euo pipefail
+GAME="${GAME:-$HOME/.local/share/Steam/steamapps/common/Tomb Raider}"
+OURS="${XDG_CONFIG_HOME:-$HOME/.config}/linux-gyro/games/203160.ini"
+MOD="$GAME/TR2013Gyro.asi"
+KEPT="$HOME/linux-gyro-play/gyro4all-settings"
+
+closed() { ! pgrep -u "$(id -u)" -x TombRaider.exe >/dev/null || { echo "Tomb Raider is running; save and close it first" >&2; exit 1; }; }
+
+# Gyro4All does not know the Deck pad that InputPlumber makes of the Ally's controls, but it knows a DualSense Edge.
+# A restart of the Ally undoes this.
+controls() {
+    busctl --system call org.shadowblip.InputPlumber /org/shadowblip/InputPlumber/CompositeDevice0 \
+        org.shadowblip.Input.CompositeDevice SetTargetDevices as 3 "$1" keyboard mouse
+}
+
+swap() { if [ -e "$1" ]; then mv "$1" "$2"; fi; }
+
+case "${1:-}" in
+on)
+    closed
+    from="${2:?which folder?}"
+    [ -e "$from/winmm.dll" ] && [ -d "$from/Gyro4All" ] || { echo "no Gyro4All in $from" >&2; exit 1; }
+    [ -e "$GAME/version.dll" ] || { echo "the ASI loader is missing" >&2; exit 1; }
+    controls ds5-edge  # first, so that nothing has changed yet if it fails
+    cp -r "$from/Gyro4All" "$GAME/"
+    if [ -d "$KEPT" ]; then cp "$KEPT"/*.ini "$GAME/Gyro4All/"; fi
+    cp "$from/winmm.dll" "$GAME/gyro4all.asi"
+    swap "$MOD" "$MOD.off"
+    swap "$OURS" "$OURS.off" ;;
+off)
+    closed
+    if compgen -G "$GAME/Gyro4All/*.ini" >/dev/null; then mkdir -p "$KEPT" && cp "$GAME"/Gyro4All/*.ini "$KEPT/"; fi
+    rm -rf "$GAME/gyro4all.asi" "$GAME/Gyro4All"
+    swap "$MOD.off" "$MOD"
+    swap "$OURS.off" "$OURS"
+    controls deck-uhid ;;
+status) ;;
+*) sed -n '2,3s/^# //p' "$0"; exit 2 ;;
+esac
+for f in "$GAME/gyro4all.asi" "$MOD" "$OURS"; do if [ -e "$f" ]; then echo "on:  $(basename "$f")"; else echo "off: $(basename "$f")"; fi; done
