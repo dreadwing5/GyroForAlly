@@ -23,7 +23,6 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     const int MostOwners = 150;
     const int Lists = 5;
     const int MostEntries = 16;
-    const float SteepestLook = 1.4f; // NOTE: 80 degrees; the game itself stops earlier in most places
 
     static readonly TimeSpan beforeTryingAgain = TimeSpan.FromSeconds(2);
 
@@ -32,33 +31,33 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
 
     readonly HashSet<uint> cameras = [];
     Inside? inside;
+    CameraHook? hook;
+    bool refused;
     long lastTry;
 
-    internal readonly record struct Kind(string Name, uint Functions, uint Yaw, uint Pitch);
-
-    sealed record Inside(GameMemory Memory, uint Manager, Kind[] Kinds);
+    sealed record Inside(GameMemory Memory, uint Manager, CameraHook.Kind[] Kinds, uint Code, uint Data);
 
     [StructLayout(LayoutKind.Sequential)]
     readonly record struct List(uint Count, uint Room, uint Entries, uint Id);
 
+    /// <summary>The first turn puts our code into the game. It stays until the game ends and does nothing by itself.</summary>
     public override bool Turn(float right, float up)
     {
-        var turned = false;
-        foreach (var (memory, camera, kind) in Cameras())
+        if (Look() is not { } game)
+            return false;
+        if (hook is null && !refused)
         {
-            if (!memory.TryRead(camera + kind.Yaw, out float yaw) || !memory.TryRead(camera + kind.Pitch, out float pitch))
-                continue;
-            if (!float.IsFinite(yaw) || !float.IsFinite(pitch))
-                continue;
-            // NOTE: in radians, smaller to the right and larger down. The game keeps the yaw between 0 and 2 pi itself; doing it here makes the view swing round.
-            var down = -float.DegreesToRadians(up);
-            var newPitch = down > 0 ? Math.Max(pitch, Math.Min(pitch + down, SteepestLook)) : Math.Min(pitch, Math.Max(pitch + down, -SteepestLook));
-            if (right != 0)
-                turned |= memory.TryWrite(camera + kind.Yaw, yaw - float.DegreesToRadians(right));
-            if (newPitch != pitch)
-                turned |= memory.TryWrite(camera + kind.Pitch, newPitch);
+            hook = CameraHook.PutInto(game.Memory, game.Code, game.Data, game.Kinds[0], game.Kinds[1]);
+            refused = hook is null;
+            Log.Say(refused ? "Tomb Raider: cannot change the camera" : "Tomb Raider: the gyro is in the camera");
         }
-        return turned;
+        if (refused)
+            return false;
+        // NOTE: the yaw gets smaller to the right, the pitch larger down. The game keeps the yaw between 0 and 2 pi itself; doing it here makes the view swing round.
+        if (hook?.Add(-double.DegreesToRadians(right), -double.DegreesToRadians(up), Environment.TickCount64) == true)
+            return true;
+        (inside, hook) = (null, null); // NOTE: the game has ended
+        return false;
     }
 
     public override IEnumerable<string> Describe()
@@ -71,13 +70,13 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     }
 
     /// <summary>The cameras in use. The game makes new ones all the time, one for each time Lara aims.</summary>
-    IEnumerable<(GameMemory Memory, uint Camera, Kind Kind)> Cameras()
+    IEnumerable<(GameMemory Memory, uint Camera, CameraHook.Kind Kind)> Cameras()
     {
-        if (Look() is not var (memory, managerAt, kinds))
+        if (Look() is not var (memory, managerAt, kinds, _, _))
             yield break;
         if (!memory.TryRead(managerAt, out uint manager))
         {
-            inside = null; // NOTE: the game has ended
+            (inside, hook) = (null, null); // NOTE: the game has ended
             yield break;
         }
         if (manager == 0 || !memory.TryRead(manager + OwnerCount, out uint owners))
@@ -115,13 +114,15 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
             image.IndexOf(usesManager) is not { } use
             || image.FunctionsOf("ExplorationCameraController") is not { } follows
             || image.FunctionsOf("AimCameraController") is not { } aims
+            || image.RoomBehind(".text", CameraHook.CodeLength) is not { } code
+            || image.RoomBehind(".data", CameraHook.DataLength) is not { } data
         )
         {
             Log.Say("Tomb Raider: this version of the game keeps its camera elsewhere");
             return null;
         }
-        inside = new(memory, image.ReadAt(use + 1), [new("following", follows, 0xD38, 0xD50), new("aiming", aims, 0x7F8, 0x810)]);
-        Log.Say($"Tomb Raider: found the camera, manager at {inside.Manager:x8}, classes {follows:x8} and {aims:x8}");
+        inside = new(memory, image.ReadAt(use + 1), [new("following", follows, 0xD38, 0xD50), new("aiming", aims, 0x7F8, 0x810)], code, data);
+        Log.Say($"Tomb Raider: found the camera, manager at {inside.Manager:x8}, classes {follows:x8} and {aims:x8}, room at {code:x8} and {data:x8}");
         return inside;
     }
 }

@@ -48,9 +48,9 @@ sealed class ProgramImage
     }
 
     /// <summary>Where these bytes are, null for any. Null when they are not there.</summary>
-    public int? IndexOf(ReadOnlySpan<byte?> wanted, int from = 0)
+    public int? IndexOf(ReadOnlySpan<byte?> wanted)
     {
-        for (var i = from; i <= bytes.Length - wanted.Length; i++)
+        for (var i = 0; i <= bytes.Length - wanted.Length; i++)
         {
             var same = true;
             for (var k = 0; same && k < wanted.Length; k++)
@@ -61,13 +61,27 @@ sealed class ProgramImage
         return null;
     }
 
-    /// <summary>The address of the only place with these bytes. Null when there is none, or more than one.</summary>
-    public uint? AddressOfOnly(ReadOnlySpan<byte?> wanted)
+    /// <summary>The unused end of a section. Memory comes in whole pages, so behind the last byte of a section there is room that belongs to nothing. Null when it is too short.</summary>
+    public uint? RoomBehind(string section, int length)
     {
-        if (IndexOf(wanted) is not { } index || IndexOf(wanted, index + 1) is not null)
-            return null;
-        return start + (uint)index;
+        const int Page = 0x1000;
+        const int Row = 16;
+        var header = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(0x3C));
+        var sections = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(header + 6));
+        var first = header + 24 + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(header + 20));
+        var name = Encoding.ASCII.GetBytes(section.PadRight(8, '\0'));
+        for (var at = first; at < first + sections * 40; at += 40)
+        {
+            if (!bytes.AsSpan(at, 8).SequenceEqual(name))
+                continue;
+            var end = (int)(ReadAt(at + 12) + ReadAt(at + 8) + Row - 1) / Row * Row;
+            var pageEnd = (end + Page - 1) / Page * Page;
+            return end + length <= Math.Min(pageEnd, bytes.Length) ? start + (uint)end : null;
+        }
+        return null;
     }
+
+    public ReadOnlySpan<byte> At(uint address, int length) => bytes.AsSpan((int)(address - start), length);
 
     public uint ReadAt(int index) => BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(index));
 

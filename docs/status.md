@@ -1,6 +1,6 @@
 # Status
 
-2026-12-31. Update this when something changes.
+2027-01-01. Update this when something changes.
 
 ## Works
 
@@ -8,12 +8,11 @@
 - 1.0.0 is on GitHub. The ZIP comes from `tools/build.sh`.
 - The menu and the button page, over the running game (pressed by a script so far).
 - The all-in-one plugin: the owner installed the ZIP in Decky on 2026-12-31 with Tomb Raider open, and the service started and found the controls.
-- All 75 tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to a mouse. The delay there is under 0.1 ms.
+- All tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to a mouse. The delay there is under 0.1 ms.
 
 ## Not tested
 
-- `Camera=Game` in Tomb Raider (branch `feature/camera`): the addresses fit the program file, and the tests pass with a made-up game. The running game has not been tried.
-- `gyro-for-ally mouse 203160 on` (same branch) makes Tomb Raider take the mouse while Lara walks, so Steam's gyro turns the camera there too. The three places are found in the real program file and the tests pass. Next: try it in the running game. If it feels good, it replaces `Camera=Game`, and the plugin does it by itself when the game starts.
+- `Camera=Game` in Tomb Raider (branch `feature/camera`). The tests run our function in a small 32-bit program, and the running game has the room and the cameras where we expect them. Nothing has been changed in the running game yet. To find out: does it judder, does it stay still in the pause menu, and where is the zoom, so that the gyro can get slower with it?
 - Aiming in a game with slowing down while shooting, the dead zone and the pause button.
 - Any device other than the owner's Ally.
 

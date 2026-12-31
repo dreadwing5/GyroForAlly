@@ -1,6 +1,6 @@
 namespace GyroForAlly.Cameras;
 
-/// <summary>The camera inside a running game. It is turned from outside, by writing to the game's memory: nothing is loaded into the game and none of its files change.</summary>
+/// <summary>The camera inside a running game. It is turned in the game's memory, which is as before when the game starts again: no library is loaded into it and none of its files change.</summary>
 abstract class GameCamera
 {
     /// <summary>Null when we do not know the inside of this game.</summary>
@@ -11,7 +11,7 @@ abstract class GameCamera
             _ => null,
         };
 
-    /// <summary>Degrees. False when there is no camera to turn, as in a menu or while the game loads.</summary>
+    /// <summary>Degrees. False when the game does not run or is another version. What comes while the game shows no camera, as in a menu, is dropped.</summary>
     public abstract bool Turn(float right, float up);
 
     /// <summary>For tests and for finding out what a new version of the game changed.</summary>
