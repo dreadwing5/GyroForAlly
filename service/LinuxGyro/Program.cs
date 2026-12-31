@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using LinuxGyro;
+using LinuxGyro.Aiming;
 
 const string Usage = """
-    linux-gyro serve [--port N]            send the controller's motion to the mod
+    linux-gyro serve [--port N]            aim in the games that have settings in ~/.config/linux-gyro/games,
+                                           and send the controller's motion to the mod in all others
     linux-gyro fake [--yaw N] [--pitch N]  pretend that the controller turns: degrees right, degrees up
                     [--seconds N]          how long the turn takes (2)
                     [--no-hold]            do not hold the left trigger, so that the gyro stays off
@@ -22,6 +24,9 @@ using var ended = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
 using var hungUp = PosixSignalRegistration.Create(PosixSignal.SIGHUP, Stop);
 
+using var game = new GameInFront();
+using var aimer = new Aimer(() => game.Number, new(Games.UsualFolder), () => new());
+
 try
 {
     switch (args)
@@ -30,14 +35,14 @@ try
             var options = new Options(rest);
             var port = (int)options.Number("--port", Dsu.Port);
             options.End();
-            new Server(port).Run(stop.Token);
+            new Server(port, aimer).Run(stop.Token);
             return 0;
         case ["fake", .. var rest]:
             return Fake(new Options(rest));
         case ["record", var path]:
             return Recorder.Run(path, stop.Token);
         case ["drive"]:
-            using (var controller = new FakeController(Dsu.Port, stop.Token))
+            using (var controller = new FakeController(Dsu.Port, aimer, stop.Token))
                 new Drive(controller, stop.Token).Run(Console.In);
             return 0;
         case ["drive", "--while-held"]:
@@ -46,7 +51,7 @@ try
                 Console.Error.WriteLine("nobody held the trigger calmly");
                 return 3;
             }
-            using (var controller = new FakeController(Dsu.Port, stop.Token))
+            using (var controller = new FakeController(Dsu.Port, aimer, stop.Token))
                 new Drive(controller, stop.Token).Run(Console.In);
             if (!stop.IsCancellationRequested)
                 return 0;
@@ -91,10 +96,10 @@ int Fake(Options options)
     if (time < TimeSpan.FromSeconds(0.1))
         throw new FormatException("--seconds must be at least 0.1");
 
-    using var controller = new FakeController(port, stop.Token);
-    if (!controller.WaitForMod(patience))
+    using var controller = new FakeController(port, aimer, stop.Token);
+    if (!controller.WaitForGame(patience))
     {
-        Console.Error.WriteLine("the mod does not ask for motion; is the game running with the mod in it?");
+        Console.Error.WriteLine("no settings for the game in front, and no mod that asks for motion");
         return 1;
     }
     controller.Rest(TimeSpan.FromSeconds(3), holdTrigger: false); // NOTE: at rest first, so that the mod can calibrate

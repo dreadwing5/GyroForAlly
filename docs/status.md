@@ -15,6 +15,18 @@ The mod in the game folder is the build of 2026-11-24 17:57. Building this repo 
 
 - **The whole way, in the game:** with the owner holding the left trigger, fake turns moved the camera, in Gaming Mode on 2026-12-31.
 
+## The tests
+
+`dotnet test LinuxGyro.Tests` in `service/`, 45 tests, 7 s, all passed on 2026-12-31:
+
+- **Like the mod:** the same motion through the mod's own C++ and through the service gives the same camera speed and the same mouse movement, for made-up motion and for all 362,000 readings of the owner's play. One difference is meant: when a sensor sends only zeros, the mod goes on turning and the service does not.
+- **Aiming:** a turn of 30° moves the mouse as far as it should, leaned back by 0, 30, 64, 90 and -20°. A steady hand stays still for a minute, with a sensor that has a bias of 0.9°/s.
+- **Settings and buttons:** every mode, several buttons, the owner's own file, mistakes in a file, changes while a game runs.
+- **The whole way:** a virtual motion sensor in, a virtual mouse out, through the kernel. The delay was about 0.05 to 0.08 ms in the middle, on the PC.
+- **One at a time:** the mod gets no motion while the service aims.
+
+On the Ally, next to the running service and with aiming off, the new one saw Tomb Raider in front and took 1.1% of one core (the running one 1.7%).
+
 ## Not tested
 
 - The C# service with a real 8BitDo: its buttons, and switching its motion sensor on again. Checked so far against recorded output of the Python one, and with a virtual sensor.
@@ -36,18 +48,17 @@ Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 
 
 ## Next
 
-The owner wants the gyro in other first and third person shooters, and a test suite for it:
+The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/linux-gyro/games`, and no mod in the game. It is **built and tested on the PC, but not yet installed on the Ally**, and nobody has aimed with it yet.
 
-- **Maths, no hardware:** direction, 1:1 scale, no drift, a steady aim, nothing lost in slow turns, at any tilt. Replay `recordings/` as well.
-- **Whole chain, no game:** a virtual controller in, mouse movement out, and how long it takes.
-- **In each game:** the camera turns the right way and as far as it should, and stops when the trigger is released. Offline only, because of anti-cheat. First Portal 2, Borderlands 2 and Left 4 Dead 2, which are installed.
-- **Feel:** a short list for the owner, with a recording next to it.
+1. **Try it in Tomb Raider.** `tools/ally.sh service`, then copy `games/203160.ini` to the Ally's folder. The mod then gets no motion and rests; deleting the file brings it back. Installing pauses the gyro for a moment, so only when the owner says so. It should feel the same as the mod.
+2. **Calibrate.** `MouseCountsPerDegree` is still the first guess of 10. From two steps of `tools/remote/circle.sh` it should be about 19 (17 to 22, because the game's field of view is not known). So at the setting of 4.8 the camera really turns about 2.5 times as far as the hands. A whole circle gives the exact number; the test needs the trigger held for about 25 s after it starts. Then change both numbers so that it feels the same, and ask before saving them.
+3. **Portal 2, Left 4 Dead 2, Borderlands 2**, which are installed. Offline only, because of anti-cheat. For each: does the game take mouse movement while a pad is in use, does the picture on screen flicker between pad and keyboard hints, how many counts make a degree. Compare with Steam Input's own gyro to mouse before a lot of work goes into one.
+4. **The panel** only knows the mod's file. It needs a game to choose and the new folder.
+5. **Feel:** a short list for the owner, with a recording next to it.
 
-**A mouse from outside the game works** (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `linux-gyro drive` turned the camera, and the same way back brought it to the very same picture. The mod and the virtual mouse have the same scale. So one Linux program with a profile for each game can do it, without a mod in the game. While it runs, the mod's own output must be off, or every turn counts twice. Compare with Steam Input's own gyro to mouse as well.
+A mouse from outside the game works in Tomb Raider (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `linux-gyro drive` turned the camera, and the same way back brought it to the very same picture.
 
-1. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10. From two steps of `tools/remote/circle.sh` it should be about 19 (17 to 22, because the game's field of view is not known). So at the setting of 4.8 the camera really turns about 2.5 times as far as the hands. A whole circle gives the exact number; the test needs the trigger held for about 25 s after it starts. Then change both numbers so that it feels the same, and ask before saving them.
-2. **Decide about other games.** The owner asked "why can't we make the plugin generic so that it will work with other games?". The answer is lost. The motion service, the gyro maths and the panel hardly depend on the game; the loader's DLL name, the output scale, the app id and the names do.
-3. **Camera hook** (`InstallCameraHook` in `src/main.cpp`, an empty TODO): turn the camera directly instead of moving the mouse. Find the camera yaw with PINCE, confirm it in Ghidra, hook it with MinHook. It would also let the gyro look around without aiming, which the mouse way cannot do.
+An older idea is a camera hook (`InstallCameraHook` in `src/main.cpp`, an empty TODO). It would also let the gyro look around without aiming, which the mouse cannot do in this game, but it would have to be made for every game.
 
 ## How it came about
 

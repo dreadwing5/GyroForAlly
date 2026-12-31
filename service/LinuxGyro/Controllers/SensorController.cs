@@ -33,7 +33,8 @@ sealed class SensorController : Controller
         motion = Linux.OpenToRead(device);
         try
         {
-            events = new(isNintendo, Resolutions());
+            var (values, resolutions) = Axes();
+            events = new(isNintendo, resolutions, values);
         }
         catch
         {
@@ -98,17 +99,20 @@ sealed class SensorController : Controller
         Thread.Sleep(betweenCommands);
     }
 
-    double[] Resolutions()
+    /// <summary>What the sensors say now, and how many counts make 1 g or 1 degree per second.</summary>
+    (int[] Values, double[] Resolutions) Axes()
     {
-        var all = new double[SensorEvents.AxisCount];
+        var values = new int[SensorEvents.AxisCount];
+        var resolutions = new double[SensorEvents.AxisCount];
         Span<byte> answer = stackalloc byte[AxisBytes];
-        for (var axis = 0; axis < all.Length; axis++)
+        for (var axis = 0; axis < values.Length; axis++)
         {
             Linux.Ask(motion, AskAxis + (uint)axis, answer);
+            values[axis] = BinaryPrimitives.ReadInt32LittleEndian(answer);
             var resolution = BinaryPrimitives.ReadInt32LittleEndian(answer[20..]);
-            all[axis] = resolution == 0 ? 1 : resolution;
+            resolutions[axis] = resolution == 0 ? 1 : resolution;
         }
-        return all;
+        return (values, resolutions);
     }
 
     int? OpenKeys(string deviceFolder)

@@ -1,10 +1,13 @@
 using System.Diagnostics;
+using LinuxGyro.Aiming;
 using LinuxGyro.Controllers;
 
 namespace LinuxGyro;
 
-/// <summary>Sends the motion of the controller that was used last to every program that asks.</summary>
-sealed class Server(int port)
+/// <summary>
+/// Aims with the controller that was used last in the games that have settings. In all others it sends the motion to every program that asks.
+/// </summary>
+sealed class Server(int port, Aimer aimer)
 {
     const int LongestWaitMs = 500;
 
@@ -74,7 +77,8 @@ sealed class Server(int port)
             if (controller != active)
                 continue;
             foreach (var sample in samples)
-                subscribers.Send(controller.Id, controller.Pad, sample);
+                if (!aimer.TryTake(controller.Device, controller.Pad, sample))
+                    subscribers.Send(controller.Id, controller.Pad, sample);
         }
         return true;
     }

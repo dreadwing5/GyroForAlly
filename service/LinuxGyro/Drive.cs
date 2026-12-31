@@ -71,7 +71,11 @@ sealed class Drive(FakeController controller, CancellationToken stop)
 
     void Move(int right, int down, TimeSpan time)
     {
-        mouse ??= new();
+        if (mouse is null)
+        {
+            mouse = new();
+            VirtualMouse.WaitUntilNoticed();
+        }
         var (doneRight, doneDown) = (0, 0);
         for (var start = Stopwatch.GetTimestamp(); (doneRight, doneDown) != (right, down); Thread.Sleep(4))
         {

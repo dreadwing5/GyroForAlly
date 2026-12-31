@@ -1,0 +1,219 @@
+using LinuxGyro.Aiming;
+
+namespace LinuxGyro.Tests;
+
+public sealed class AimerTests
+{
+    const int Rate = 250;
+
+    static readonly GameSettings usual = new()
+    {
+        Sensitivity = 1,
+        AccelSensitivity = 1,
+        VerticalScale = 1,
+    };
+    static readonly Pad aiming = new(Buttons.LeftTrigger, LeftTrigger: 255);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    [InlineData(64)] // NOTE: how the owner holds the Ally
+    [InlineData(90)]
+    [InlineData(-20)]
+    public void TurnsAsFarAsTheHandsAtAnyTilt(double leanBack)
+    {
+        // NOTE: 30 degrees are 300 counts. Tightening and smoothing take a little at both ends.
+        Assert.Equal((300, 0), Turn(new(0, -1, 0), 30, leanBack), Near(4));
+        Assert.Equal((-300, 0), Turn(new(0, 1, 0), 30, leanBack), Near(4));
+        Assert.Equal((0, -300), Turn(new(1, 0, 0), 30, leanBack), Near(4));
+    }
+
+    [Fact]
+    public void ASteadyHandStaysStill()
+    {
+        var (motion, aim) = (new Motion(), new Aim());
+        var random = new Random(3);
+        var moved = (Right: 0, Down: 0);
+        for (var i = 0; i < 60 * Rate; i++)
+        {
+            // NOTE: a bias as large as cheap sensors have, and a hand that trembles a little.
+            Axes turning = new(0.5 + random.NextDouble() * 0.2, -0.8 + random.NextDouble() * 0.2, 0.3);
+            var (right, down) = Feed(motion, aim, aiming, usual, i, new(0, 1, 0), turning);
+            if (i > 5 * Rate)
+                moved = (moved.Right + right, moved.Down + down);
+        }
+        Assert.Equal((0, 0), moved);
+    }
+
+    [Fact]
+    public void ASensorThatDiesDoesNotGoOnTurning()
+    {
+        var (motion, aim) = (new Motion(), new Aim());
+        for (var i = 0; i < Rate; i++)
+            Feed(motion, aim, aiming, usual, i, new(0, 1, 0), new(0, 50 + i % 3, 0));
+        for (var i = Rate; i < 2 * Rate; i++)
+            Assert.Equal((0, 0), Feed(motion, aim, aiming, usual, i, default, default));
+    }
+
+    [Theory]
+    [InlineData("WhileHeld", "l4", new[] { false, true, true, false, true })]
+    [InlineData("OffWhileHeld", "l4", new[] { true, false, false, true, false })]
+    [InlineData("Toggle", "l4", new[] { true, false, false, false, true })]
+    [InlineData("Always", "", new[] { true, true, true, true, true })]
+    [InlineData("WhileHeld", "a, l4", new[] { false, true, true, false, true })]
+    public void TheButtonDecides(string mode, string button, bool[] expected)
+    {
+        var settings = GameSettings.Parse($"[Button]\nMode={mode}\nButton={button}");
+        var (motion, aim) = (new Motion(), new Aim());
+        bool[] held = [false, true, true, false, true];
+        for (var part = 0; part < held.Length; part++)
+        {
+            var pad = new Pad(held[part] ? Buttons.LeftBack : Buttons.None);
+            var moved = false;
+            for (var i = part * Rate; i < (part + 1) * Rate; i++)
+                moved |= Feed(motion, aim, pad, settings, i, new(0, 1, 0), new(0, 50 + i % 3, 0)) != default;
+            Assert.Equal(expected[part], moved);
+        }
+    }
+
+    [Fact]
+    public void ReadsTheOwnersFile()
+    {
+        // NOTE: a copy of the file that the mod uses.
+        var folder = RecordingsFactAttribute.Folder;
+        var settings = GameSettings.Parse(File.ReadAllText(Path.Combine(folder, "..", "reference", "TR2013Gyro.ini")));
+        Assert.Equal(new() { Sensitivity = 4.8f, AccelSensitivity = 4.8f }, settings);
+    }
+
+    [Fact]
+    public void AccelerationFollowsSensitivityWhenItIsNotSet() => Assert.Equal(3, GameSettings.Parse("[Gyro]\r\nsensitivity = 3\r\n").AccelSensitivity);
+
+    [Theory]
+    [InlineData("[Gyro]\nSensitivity=fast", "Sensitivity")]
+    [InlineData("[Gyro]\nSensitivity=NaN", "Sensitivity")]
+    [InlineData("[Button]\nButton=l5", "l5")]
+    [InlineData("[Button]\nButton=", "Button")]
+    [InlineData("[Button]\nMode=7", "Mode")]
+    public void SaysWhatIsWrong(string text, string word) => Assert.Contains(word, Assert.Throws<FormatException>(() => GameSettings.Parse(text)).Message);
+
+    [Fact]
+    public void EveryGameHasItsOwnFile()
+    {
+        var folder = Directory.CreateTempSubdirectory("linux-gyro-").FullName;
+        try
+        {
+            var games = new Games(folder);
+            File.WriteAllText(Path.Combine(folder, "620.ini"), "[Gyro]\nSensitivity=3");
+            File.WriteAllText(Path.Combine(folder, "550.ini"), "[Gyro]\nEnabled=0");
+            Assert.Null(games.For(0));
+            Assert.Equal(3, games.For(620)?.Sensitivity);
+            Assert.Null(games.For(550));
+            Assert.Null(games.For(49520));
+            Assert.Equal(3, games.For(620)?.Sensitivity);
+
+            Save("[Gyro]\nSensitivity=4", 1);
+            Assert.Equal(4, games.For(620)?.Sensitivity);
+            Save("[Gyro]\nSensitivity=oops", 2);
+            Assert.Equal(4, games.For(620)?.Sensitivity);
+            File.Delete(Path.Combine(folder, "620.ini"));
+            Thread.Sleep(600);
+            Assert.Null(games.For(620));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        void Save(string text, int minutes)
+        {
+            var path = Path.Combine(folder, "620.ini");
+            File.WriteAllText(path, text);
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(minutes));
+            Thread.Sleep(600);
+        }
+    }
+
+    [Fact]
+    public void TheModGetsTheMotionWhenTheServiceDoesNotAim()
+    {
+        var folder = Directory.CreateTempSubdirectory("linux-gyro-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "620.ini"), "[Gyro]");
+            var game = 550;
+            var tries = 0;
+            using var aimer = new Aimer(() => game, new(folder), () => throw new IOException($"try {++tries}"));
+            Assert.False(aimer.TryTake("a", aiming, default));
+            Assert.Equal(0, tries); // NOTE: no mouse where none is needed
+
+            game = 620;
+            Assert.False(aimer.TryTake("a", aiming, default));
+            Assert.False(aimer.TryTake("a", aiming, default));
+            Assert.Equal(1, tries);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [VirtualDevicesFact]
+    public void TheModGetsNothingWhileTheServiceAims()
+    {
+        var folder = Directory.CreateTempSubdirectory("linux-gyro-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "620.ini"), "[Gyro]");
+            var game = 620;
+            using var aimer = new Aimer(() => game, new(folder), () => new());
+            Assert.True(aimer.TryTake("a", default, default)); // NOTE: also when the trigger is not held
+            game = 0; // NOTE: Steam's menu is open
+            Assert.False(aimer.TryTake("a", default, default));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 203160", 203160)]
+    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 769", 769)]
+    [InlineData("GAMESCOPE_FOCUSED_APP:  not found.", 0)]
+    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = ", 0)]
+    [InlineData("", 0)]
+    public void SeesTheGameInFront(string line, int expected) => Assert.Equal(expected, GameInFront.Read(line));
+
+    /// <summary>Rests, then turns around an axis of the room (x right, y up) while the controller leans back.</summary>
+    static (int Right, int Down) Turn(Axes axis, double degrees, double leanBack)
+    {
+        var (motion, aim) = (new Motion(), new Aim());
+        var lean = double.DegreesToRadians(leanBack);
+        var moved = (Right: 0, Down: 0);
+        const int Resting = 3 * Rate;
+        const int Turning = Rate;
+        var turned = 0.0;
+        for (var i = 0; i < Resting + Turning + Rate; i++)
+        {
+            var part = i - Resting;
+            var speed = part is >= 0 and < Turning ? degrees * (1 - Math.Cos(2 * Math.PI * (part + 0.5) / Turning)) : 0;
+            var tilt = lean + double.DegreesToRadians(turned * axis.X);
+            turned += speed / Rate;
+            // NOTE: the room's up, seen from the controller. The sensors tremble, or a turn could pass for rest.
+            Axes up = new(0, Math.Cos(tilt), Math.Sin(tilt) * -1);
+            Axes turning = new(speed * axis.X + (i % 2) * 0.05, speed * axis.Y * up.Y + (i % 3) * 0.03, speed * axis.Y * up.Z);
+            var (right, down) = Feed(motion, aim, aiming, usual, i, up, turning);
+            moved = (moved.Right + right, moved.Down + down);
+        }
+        return moved;
+    }
+
+    static (int Right, int Down) Feed(Motion motion, Aim aim, Pad pad, GameSettings settings, int index, Axes acceleration, Axes turning)
+    {
+        var seconds = motion.Take(new((ulong)(1_000_000 + index * 1_000_000L / Rate), acceleration, turning));
+        return seconds > 0 ? aim.Take(motion, pad, seconds, settings) : default;
+    }
+
+    static Func<(int Right, int Down), (int Right, int Down), bool> Near(int counts) =>
+        (a, b) => Math.Abs(a.Right - b.Right) <= counts && Math.Abs(a.Down - b.Down) <= counts;
+}

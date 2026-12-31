@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: The service aims, with a file for each game
+
+**Decision.** The motion service does the aiming itself and moves a virtual mouse, in every game that has a settings file. The mod stays for Tomb Raider until the owner has tried both.
+
+**Why.** The owner wants the gyro in many shooters. A mod must be loaded into each game in its own way; a mouse from outside works the same for all, and Tomb Raider's camera follows it. The files use the mod's names, so the tuned values can be copied.
+
+**Trade-off.** It needs games that take mouse movement while a pad is in use. The game in front is only known in Gaming Mode. The maths exists twice, in C++ and in C#; the tests compare the two.
+
+**Revisit when** a game refuses the mouse, or Steam Input's own gyro turns out to feel as good.
+
 ## 2026-12-31: The motion service in C#
 
 **Decision.** The motion service and the fake turn are one native C# program, built on the PC. Decky's `main.py` stays Python, and the mod stays C++ with CMake.

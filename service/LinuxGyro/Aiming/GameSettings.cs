@@ -1,0 +1,135 @@
+using System.Globalization;
+
+namespace LinuxGyro.Aiming;
+
+enum GyroMode
+{
+    Always,
+    WhileHeld,
+    OffWhileHeld,
+    Toggle,
+}
+
+/// <summary>How the gyro aims in one game. The file has the same names as the mod's own, so that values can be copied.</summary>
+sealed record GameSettings
+{
+    static readonly Dictionary<string, Buttons> buttonNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["lefttrigger"] = Buttons.LeftTrigger,
+        ["righttrigger"] = Buttons.RightTrigger,
+        ["leftshoulder"] = Buttons.LeftShoulder,
+        ["rightshoulder"] = Buttons.RightShoulder,
+        ["leftstick"] = Buttons.LeftStick,
+        ["rightstick"] = Buttons.RightStick,
+        ["l4"] = Buttons.LeftBack,
+        ["paddle2"] = Buttons.LeftBack,
+        ["r4"] = Buttons.RightBack,
+        ["paddle1"] = Buttons.RightBack,
+        ["a"] = Buttons.South,
+        ["b"] = Buttons.East,
+        ["x"] = Buttons.West,
+        ["y"] = Buttons.North,
+        ["menu"] = Buttons.Menu,
+        ["start"] = Buttons.Menu,
+        ["view"] = Buttons.View,
+        ["back"] = Buttons.View,
+        ["guide"] = Buttons.Home,
+        ["dpup"] = Buttons.Up,
+        ["dpdown"] = Buttons.Down,
+        ["dpleft"] = Buttons.Left,
+        ["dpright"] = Buttons.Right,
+    };
+
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Degrees the camera turns for each degree of the hands.</summary>
+    public float Sensitivity { get; init; } = 2;
+    public float VerticalScale { get; init; } = 0.8f;
+    public bool InvertX { get; init; }
+    public bool InvertY { get; init; }
+    public float YawRelaxFactor { get; init; } = 1.41f;
+
+    /// <summary>The same as <see cref="Sensitivity"/> means no acceleration.</summary>
+    public float AccelSensitivity { get; init; } = 2;
+    public float AccelLowSpeed { get; init; }
+    public float AccelHighSpeed { get; init; } = 75;
+
+    /// <summary>Slower than this, in degrees per second, counts less, so that a steady hand stays still.</summary>
+    public float TighteningThreshold { get; init; } = 3;
+    public float SmoothingThreshold { get; init; } = 6;
+
+    /// <summary>In seconds.</summary>
+    public float SmoothingTime { get; init; } = 0.125f;
+
+    public GyroMode Mode { get; init; } = GyroMode.WhileHeld;
+    public Buttons Button { get; init; } = Buttons.LeftTrigger;
+    public bool AimOnly { get; init; }
+    public float MouseCountsPerDegree { get; init; } = 10;
+
+    /// <summary>Throws a <see cref="FormatException"/> that says what is wrong.</summary>
+    public static GameSettings Parse(string text)
+    {
+        var values = Values(text);
+        var usual = new GameSettings();
+        var sensitivity = Number("Gyro.Sensitivity", usual.Sensitivity);
+        var settings = new GameSettings
+        {
+            Enabled = Number("Gyro.Enabled", 1) != 0,
+            Sensitivity = sensitivity,
+            VerticalScale = Number("Gyro.VerticalScale", usual.VerticalScale),
+            InvertX = Number("Gyro.InvertX", 0) != 0,
+            InvertY = Number("Gyro.InvertY", 0) != 0,
+            YawRelaxFactor = Number("Gyro.YawRelaxFactor", usual.YawRelaxFactor),
+            AccelSensitivity = Number("Gyro.AccelSensitivity", sensitivity),
+            AccelLowSpeed = Number("Gyro.AccelLowSpeed", usual.AccelLowSpeed),
+            AccelHighSpeed = Number("Gyro.AccelHighSpeed", usual.AccelHighSpeed),
+            TighteningThreshold = Number("Gyro.TighteningThreshold", usual.TighteningThreshold),
+            SmoothingThreshold = Number("Gyro.SmoothingThreshold", usual.SmoothingThreshold),
+            SmoothingTime = Number("Gyro.SmoothingTime", usual.SmoothingTime),
+            Mode = ModeNamed(values.GetValueOrDefault("Button.Mode", nameof(GyroMode.WhileHeld))),
+            Button = ButtonsNamed(values.GetValueOrDefault("Button.Button", "lefttrigger")),
+            AimOnly = Number("Button.AimOnly", 0) != 0,
+            MouseCountsPerDegree = Number("Output.MouseCountsPerDegree", usual.MouseCountsPerDegree),
+        };
+        if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
+            throw new FormatException("Button is empty");
+        return settings;
+
+        float Number(string name, float usual)
+        {
+            if (!values.TryGetValue(name, out var word))
+                return usual;
+            return float.TryParse(word, CultureInfo.InvariantCulture, out var number) && float.IsFinite(number)
+                ? number
+                : throw new FormatException($"{name.Split('.')[1]} is not a number: {word}");
+        }
+    }
+
+    static GyroMode ModeNamed(string name) =>
+        Enum.TryParse<GyroMode>(name, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : throw new FormatException($"unknown Mode: {name}");
+
+    static Buttons ButtonsNamed(string names)
+    {
+        var buttons = Buttons.None;
+        foreach (var name in names.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            buttons |= buttonNames.TryGetValue(name, out var button) ? button : throw new FormatException($"unknown button: {name}");
+        return buttons;
+    }
+
+    /// <summary>"Section.Name" to value.</summary>
+    static Dictionary<string, string> Values(string text)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var section = "";
+        foreach (var line in text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line[0] is ';' or '#')
+                continue;
+            if (line[0] == '[')
+                section = line.Trim('[', ']', ' ');
+            else if (line.Split('=', 2, StringSplitOptions.TrimEntries) is [var name, var value])
+                values.TryAdd($"{section}.{name}", value); // NOTE: Windows takes the first of two, and so did the mod
+        }
+        return values;
+    }
+}

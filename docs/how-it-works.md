@@ -17,7 +17,7 @@ The gyro and the buttons take different ways. Steam gives the game an ordinary X
 - Motion sensors in evdev, such as "Pro Controller (IMU)" for the 8BitDo. The udev rule lets it read them without root.
 - Steam Deck reports in hidraw (`28de:1205`, or `28de:12fd` from InputPlumber on the Ally).
 
-It serves whichever controller last had a button pressed. The back buttons travel in the byte that DSU uses for the touchpad (0x02 left, 0x04 right), which is our own addition.
+It serves whichever controller last had a button pressed. For a game that has a file in `~/.config/linux-gyro/games` it does what the mod does (`service/LinuxGyro/Aiming`), moves a virtual mouse, and sends the motion to nobody. So a mod in the game rests and no turn counts twice. Which game is in front comes from `xprop -spy GAMESCOPE_FOCUSED_APP`, so this works in Gaming Mode only. While Steam's menu is open, that should be Steam and the gyro should rest; not checked yet. The back buttons travel in the byte that DSU uses for the touchpad (0x02 left, 0x04 right), which is our own addition.
 
 **Panel** (`decky-plugin/`). `main.py` edits the settings file line by line, so comments stay. "Set by pressing a button" listens to the motion service. Only the keys listed in `EDITABLE` can be changed.
 
@@ -69,6 +69,7 @@ Steam Input is on for both controllers.
 **Motion**
 - A perfectly even turn can look like a controller at rest, and the automatic calibration would cancel it. Fake turns therefore ease in and out and carry a little noise.
 - Calibration is kept per controller, by the id the service sends.
+- The kernel tells only what changes. A reader must ask for the values once when it opens a sensor, or an axis that stands still is taken for zero.
 
 **The camera**
 - With a controller in use, Tomb Raider takes mouse movement only while Lara really aims. Without that nothing moves, neither from the mod nor from another mouse, although the log says `active=1`. So another gyro button, or always on, does not help for looking around.

@@ -25,7 +25,8 @@ sealed class VirtualMouse : IDisposable
 
     readonly int handle = Linux.OpenToWrite("/dev/uinput");
 
-    public VirtualMouse()
+    /// <param name="vendor">Only for tests: it decides who may read the mouse.</param>
+    public VirtualMouse(ushort vendor = 0)
     {
         Linux.Tell(handle, AllowKind, InputEvent.Key);
         Linux.Tell(handle, AllowKey, LeftButton); // NOTE: without a button it does not count as a mouse
@@ -36,11 +37,13 @@ sealed class VirtualMouse : IDisposable
         Span<byte> setup = stackalloc byte[SetupLength];
         setup.Clear();
         BinaryPrimitives.WriteUInt16LittleEndian(setup, VirtualBus);
+        BinaryPrimitives.WriteUInt16LittleEndian(setup[2..], vendor);
         Encoding.ASCII.GetBytes("Linux Gyro Mouse", setup[8..]);
         Linux.Ask(handle, Setup, setup);
         Linux.Tell(handle, Create, 0);
-        Thread.Sleep(timeToBeNoticed);
     }
+
+    public static void WaitUntilNoticed() => Thread.Sleep(timeToBeNoticed);
 
     public void Move(int right, int down)
     {

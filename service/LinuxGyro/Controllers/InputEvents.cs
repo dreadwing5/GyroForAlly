@@ -20,14 +20,15 @@ readonly ref struct InputEvent(ReadOnlySpan<byte> data)
 }
 
 /// <summary>Puts single axis events together to readings.</summary>
-sealed class SensorEvents(bool isNintendo, double[] resolutions)
+/// <param name="start">The kernel only tells what changes, so what the axes said before must be known.</param>
+sealed class SensorEvents(bool isNintendo, double[] resolutions, ReadOnlySpan<int> start = default)
 {
     public const int AxisCount = 6;
 
     const ushort Report = 0;
     const ushort SensorClock = 5;
 
-    readonly int[] raw = new int[AxisCount];
+    readonly int[] raw = start.IsEmpty ? new int[AxisCount] : start.ToArray();
     uint? lastClock;
     ulong clock;
 

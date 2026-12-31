@@ -3,7 +3,7 @@
 Gyro aiming for Tomb Raider (2013) on Linux, made on a ROG Ally with Bazzite. Hold the left trigger and turn the device to aim.
 
 - **Mod** (`src/`): a Windows DLL that runs inside the game, turns motion into camera movement and reads `TR2013Gyro.ini`.
-- **Motion service** (`service/`): a small native C# program that reads the controller's gyro on Linux and sends it to the mod. It can also fake a turn for tests.
+- **Motion service** (`service/`): a small native C# program that reads the controller's gyro on Linux and sends it to the mod. For games with a file in `games/` it aims by itself, without a mod; that part is new and not tried in a game yet. It can also fake a turn for tests.
 - **Steam panel** (`decky-plugin/`): a Decky plugin to change the gyro button and sensitivity from Quick Access.
 - **Test helpers** (`tools/remote/`): start the game and take a screenshot.
 
