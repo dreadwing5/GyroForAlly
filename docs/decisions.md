@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: Buttons are chosen as in Steam, on a page
+
+**Decision.** The page has the layout and the words of Steam's own dialog, with a drawing of the Ally in the middle, and of a normal controller on other devices.
+
+**Why.** The owner knows Steam's dialog and wanted the same. A drawing to click on was tried first and was confusing: its parts are small, and triggers and back buttons can hardly be seen from the front.
+
+**Trade-off.** Two drawings to keep, and a page depends on Decky's way into Steam's pages.
+
+**Revisit when** another handheld deserves its own drawing.
+
 ## 2026-12-31: The name is GyroForAlly
 
 **Decision.** `linux-gyro` is now GyroForAlly, everywhere: the repo, the program `gyro-for-ally`, its service and its folder `~/.config/gyro-for-ally`. Before that it was TR2013Gyro. Recordings and entries below keep the old names.

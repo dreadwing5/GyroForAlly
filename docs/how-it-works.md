@@ -18,6 +18,8 @@ It serves whichever controller last had a button pressed. For a game that has a 
 
 **Panel.** `panel/` is a Decky plugin. Its page (`src/index.tsx`) shows the settings of the game that runs, or of one picked from a list. `main.py` hands every change to `gyro-for-ally settings <game> Gyro.Sensitivity=3 ...`, which checks the whole file and swaps it in, with its comments. The service sees the new file within half a second. Speed and acceleration are saved together, because the file wants both in degrees.
 
+**Choosing buttons.** `src/Chooser.tsx` is a page in the layout of Steam's "Choose Gyro Button(s)": the buttons stand around a drawing, and the drawing lights up the part that is meant. `gyro-for-ally settings` also tells the device's board name. The ROG Ally and Ally X get `ally.svg`, all others `controller.svg`, with L4 and R4 instead of M2 and M1. Each part of a drawing is a group with the button's name from the settings file as its id. The signs are Steam's own, loaded from Steam while it runs; they are not in this repo.
+
 **Test helpers.** `tools/remote/` starts the game and takes screenshots, on the desktop and in Gaming Mode. `gyro-for-ally fake` stops the service, takes its place, sends a turn and starts it again, also when it is interrupted.
 
 ## On the Ally, outside this repo

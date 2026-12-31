@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <g id="lefttrigger" stroke="#e8eaed">
+    <path d="M196 89 C199 68 204 56 221 52 Q248 45 276 45 C291 45 297 52 301 74"/>
+  </g>
+  <g id="righttrigger" stroke="#e8eaed" transform="translate(1000 0) scale(-1 1)">
+    <path d="M196 89 C199 68 204 56 221 52 Q248 45 276 45 C291 45 297 52 301 74"/>
+  </g>
+  <g id="leftshoulder" stroke="#e8eaed">
+    <path d="M156 155 C159 118 170 97 197 89 C229 79 290 73 321 74 Q333 74 337 84 L344 104"/>
+  </g>
+  <g id="rightshoulder" stroke="#e8eaed" transform="translate(1000 0) scale(-1 1)">
+    <path d="M156 155 C159 118 170 97 197 89 C229 79 290 73 321 74 Q333 74 337 84 L344 104"/>
+  </g>
+
+  <g stroke="#6b7280" stroke-width="3">
+    <path d="M114 244 C112 285 155 305 148 353 S86 524 85 585
+             M886 244 C888 285 845 305 852 353 S914 524 915 585"/>
+    <path d="M184 560 C237 454 234 415 325 415 H675 C766 415 763 454 816 560"/>
+    <circle cx="240" cy="224" r="77"/>
+    <circle cx="619" cy="320" r="77"/>
+    <circle cx="381" cy="317" r="73"/>
+    <path d="M308 317 a73 81 0 0 0 146 0"/>
+  </g>
+  <g stroke="#e8eaed" stroke-width="6.5">
+    <path d="M500 106 C419 106 318 101 248 108 C185 114 148 153 125 213
+             C92 299 58 418 51 498 C46 555 67 588 110 594
+             C146 599 175 577 199 538 L241 470 C259 441 285 432 325 432
+             H675 C715 432 741 441 759 470 L801 538
+             C825 577 854 599 890 594 C933 588 954 555 949 498
+             C942 418 908 299 875 213 C852 153 815 114 752 108
+             C682 101 581 106 500 106 Z"/>
+  </g>
+
+  <g id="l4" stroke="#e8eaed" stroke-width="2.7" stroke-dasharray="8.34 8.34">
+    <path transform="translate(204 406) rotate(23)" d="M-17 -40 a17 17 0 0 1 34 0 V40 a17 17 0 0 1 -34 0 Z"/>
+  </g>
+  <g id="r4" stroke="#e8eaed" stroke-width="2.7" stroke-dasharray="8.34 8.34" transform="translate(1000 0) scale(-1 1)">
+    <path transform="translate(204 406) rotate(23)" d="M-17 -40 a17 17 0 0 1 34 0 V40 a17 17 0 0 1 -34 0 Z"/>
+  </g>
+
+  <g id="leftstick" stroke="#e8eaed" transform="translate(240 224)">
+    <circle r="60"/>
+    <circle r="44"/>
+  </g>
+  <g id="rightstick" stroke="#e8eaed" transform="translate(619 320)">
+    <circle r="60"/>
+    <circle r="44"/>
+  </g>
+  <g id="view" stroke="#e8eaed" transform="translate(438 211)">
+    <rect x="-33" y="-22" width="66" height="44" rx="22"/>
+    <path d="M-9 4 H-15 V-11 H5 V-5 M-5 -3 H15 V11 H-5 Z"/>
+  </g>
+  <g id="menu" stroke="#e8eaed" transform="translate(562 211)">
+    <rect x="-33" y="-22" width="66" height="44" rx="22"/>
+    <path d="M-13 -9 H13 M-13 0 H13 M-13 9 H13"/>
+  </g>
+
+  <g transform="translate(760 224)">
+    <g id="y" stroke="#e8eaed" transform="translate(0 -62)">
+      <circle r="33"/>
+      <path stroke-width="5.5" d="M-12 -14 L0 2 L12 -14 M0 2 V14"/>
+    </g>
+    <g id="x" stroke="#e8eaed" transform="translate(-62 0)">
+      <circle r="33"/>
+      <path stroke-width="5.5" d="M-11 -14 L11 14 M-11 14 L11 -14"/>
+    </g>
+    <g id="b" stroke="#e8eaed" transform="translate(62 0)">
+      <circle r="33"/>
+      <path stroke-width="5.5" d="M-9 14 V-14 H2 C13 -14 13 -1 2 -1 H-9 M2 -1 C15 -1 15 14 2 14 H-9"/>
+    </g>
+    <g id="a" stroke="#e8eaed" transform="translate(0 62)">
+      <circle r="33"/>
+      <path stroke-width="5.5" d="M-12 14 L0 -14 L12 14 M-8 5 H8"/>
+    </g>
+  </g>
+
+  <g transform="translate(381 317)">
+    <g id="dpup" stroke="#e8eaed">
+      <path d="M-19 -19 V-49 Q-19 -56 -12 -56 H12 Q19 -56 19 -49 V-19"/>
+    </g>
+    <g id="dpdown" stroke="#e8eaed">
+      <path d="M-19 19 V49 Q-19 56 -12 56 H12 Q19 56 19 49 V19"/>
+    </g>
+    <g id="dpleft" stroke="#e8eaed">
+      <path d="M-19 -19 H-49 Q-56 -19 -56 -12 V12 Q-56 19 -49 19 H-19"/>
+    </g>
+    <g id="dpright" stroke="#e8eaed">
+      <path d="M19 -19 H49 Q56 -19 56 -12 V12 Q56 19 49 19 H19"/>
+    </g>
+  </g>
+</svg>

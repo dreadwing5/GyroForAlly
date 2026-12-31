@@ -56,6 +56,7 @@ public sealed class SettingsTests : IDisposable
         Run("7", "--new");
         Assert.Equal("3", Run("7").GetProperty("Gyro.Sensitivity").GetString());
         Assert.Equal(7, Run().GetProperty("games")[0].GetInt32());
+        Assert.Equal(JsonValueKind.String, Run().GetProperty("device").ValueKind);
     }
 
     [Fact]

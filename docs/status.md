@@ -12,6 +12,8 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 
 - **The whole way, in the game:** with the owner holding the left trigger, fake turns moved the camera, in Gaming Mode on 2026-12-31.
 
+- **The panel in Gaming Mode**, over the running Tomb Raider on 2026-12-31: choosing and removing buttons, Select None, the behavior, moving with the D-pad, B back to the game. Pressed by a script, not yet by the owner.
+
 ## The tests
 
 `dotnet test GyroForAlly.Tests` in `service/`, 71 tests, 7 s, all passed on 2026-12-31:
@@ -28,7 +30,8 @@ On the Ally, next to the running service and with aiming off, the new one saw To
 
 - The C# service with a real 8BitDo: its buttons, and switching its motion sensor on again. Checked so far against recorded output of the Python one, and with a virtual sensor.
 - `game.sh stop`.
-- The Decky panel on the Ally, and in a game: slowing down while shooting, the dead zone and the pause button. Tests cover the last three, and the panel's Python was tried on the PC with a stand-in for Decky.
+- With the panel, while aiming in a game: slowing down while shooting, the dead zone and the pause button. Tests cover all three.
+- The panel on another device than the Ally. The normal controller was only looked at on the Ally, by pretending.
 
 ## What the owner's play says
 

@@ -112,7 +112,14 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 - **SteamGridDB and CSS Loader** must be new as well (1.9.0 and 2.1.3). A Steam Deck owner reported a freeze that began with an error of an old SteamGridDB.
 - **Web Browser 1.4.3** does not start with either version (`No module named 'injector'`).
 
+- **A dialog of a plugin opens behind the running game:** it takes the buttons, but nobody sees it. `showModal` puts it into Steam's main window, which is behind the game. A page (`routerHook.addRoute` and `Navigation.Navigate`) comes in front, and B goes back to the game.
+- **B must be pressed several times to leave the page:** every `Navigate` to it adds it to the history again. When the page is already on the screen, change it in place.
+- **The plugin still shows its old code after a reload:** a panel that is open keeps it. Go back to Decky's list and open it again.
+
 ## Working from the PC
+
+- **A changed file does not arrive:** `rsync -t` skips a file of the same size and the same second. Use `-c` for `panel/dist/index.js`.
+- **One of the whole-way tests fails now and then:** two test runs at the same time take each other's virtual mouse. Run them one after the other.
 
 - **"No route to host":** the Ally's Wi-Fi dozes. Ping until it answers; if it never does, wake its screen.
 - **Steam does not start over SSH:** there is no desktop environment. Use `systemd-run --user`.

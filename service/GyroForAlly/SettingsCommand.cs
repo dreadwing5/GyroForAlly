@@ -7,6 +7,8 @@ namespace GyroForAlly;
 /// <summary>Reads and changes the settings files for the panel, which only passes words on.</summary>
 static class SettingsCommand
 {
+    const string Board = "/sys/class/dmi/id/board_name";
+
     /// <summary>Throws a <see cref="FormatException"/> that says what is wrong. The file is then as it was.</summary>
     public static void Run(string[] words, string folder, TextWriter output)
     {
@@ -52,6 +54,8 @@ static class SettingsCommand
                 if (int.TryParse(Path.GetFileNameWithoutExtension(path), NumberStyles.None, CultureInfo.InvariantCulture, out var number))
                     json.WriteNumberValue(number);
         json.WriteEndArray();
+        // The panel shows a picture of the device.
+        json.WriteString("device", File.Exists(Board) ? File.ReadAllText(Board).Trim() : "");
     }
 
     /// <summary>The service may read at any time, so the file is swapped in whole.</summary>

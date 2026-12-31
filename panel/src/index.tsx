@@ -1,8 +1,8 @@
 import { ButtonItem, DropdownItem, Field, Focusable, PanelSection, PanelSectionRow, Router, SliderField, ToggleField, staticClasses } from "@decky/ui";
-import { callable, definePlugin, toaster } from "@decky/api";
+import { callable, definePlugin, routerHook, toaster } from "@decky/api";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { namesOf } from "./Ally";
-import { openChooser } from "./Chooser";
+import { setDevice, shortNames } from "./buttons";
+import { CHOOSER_ROUTE, Chooser, openChooser } from "./Chooser";
 
 type Values = Record<string, string>;
 type Answer<T> = { values?: T; error?: string };
@@ -25,14 +25,14 @@ const nameOf = (game: number): string =>
   (window as any).appStore?.GetAppOverviewByAppID?.(game)?.display_name ?? `Game ${game}`;
 
 /** A line that opens something. */
-const Opener = ({ label, value, focused, onOpen }: { label: string; value?: string; focused?: boolean; onOpen: () => void }) => {
+const Opener = ({ label, value, focused, onOpen, description }: { label: string; description?: string; value?: string; focused?: boolean; onOpen: () => void }) => {
   const line = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focused) line.current?.focus();
   }, []);
   return (
     <PanelSectionRow>
-      <Field ref={line} label={label} focusable highlightOnFocus onActivate={onOpen}>
+      <Field ref={line} label={label} description={description} focusable highlightOnFocus onActivate={onOpen}>
         {value} ›
       </Field>
     </PanelSectionRow>
@@ -65,7 +65,8 @@ function Content() {
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
   const list = async () => {
-    const answer = (await run([])) as Answer<{ games: number[] }>;
+    const answer = (await run([])) as Answer<{ games: number[]; device: string }>;
+    setDevice(answer.values?.device ?? "");
     setError(answer.error);
     const found = answer.values?.games ?? [];
     setGames(found);
@@ -195,7 +196,7 @@ function Content() {
   const suppressing = split(values["Button.PauseButton"]);
   const chooseButtons = () =>
     openChooser({
-      title: "Gyro Button(s)",
+      title: "Choose Gyro Button(s)",
       none: "Always On",
       behaviors: BEHAVIORS,
       start: { chosen: buttons, behavior: mode === "Always" ? "WhileHeld" : mode },
@@ -206,7 +207,6 @@ function Content() {
     openChooser({
       title: "Hold to Suppress Gyro",
       none: "None",
-      hint: "Hold it to move your hands back without turning the camera.",
       start: { chosen: suppressing },
       onChange: ({ chosen }) => change({ "Button.PauseButton": chosen.join(",") }),
     });
@@ -219,7 +219,10 @@ function Content() {
   if (page === "advanced")
     return (
       <SubPage title="Advanced" onBack={() => open("main")}>
-        <Opener label="Hold to Suppress Gyro" value={namesOf(suppressing) || "None"} focused onOpen={chooseSuppressing} />
+        <Opener
+          label="Hold to Suppress Gyro"
+          description="To move your hands back without turning the camera"
+          value={shortNames(suppressing) || "None"} focused onOpen={chooseSuppressing} />
         {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×")}
         <PanelSectionRow>
           <SliderField
@@ -259,7 +262,7 @@ function Content() {
     <PanelSection>
       {picker}
       {toggle("Gyro.Enabled", "Enable Gyro")}
-      <Opener label="Gyro Button(s)" value={namesOf(buttons) || "Always On"} onOpen={chooseButtons} />
+      <Opener label="Gyro Button(s)" value={shortNames(buttons) || "Always On"} onOpen={chooseButtons} />
       <PanelSectionRow>
         <SliderField
           label="Gyro Sensitivity"
@@ -285,9 +288,13 @@ const Icon = () => (
   </svg>
 );
 
-export default definePlugin(() => ({
-  name: "GyroForAlly",
-  titleView: <div className={staticClasses.Title}>GyroForAlly</div>,
-  content: <Content />,
-  icon: <Icon />,
-}));
+export default definePlugin(() => {
+  routerHook.addRoute(CHOOSER_ROUTE, Chooser, { exact: true });
+  return {
+    name: "GyroForAlly",
+    titleView: <div className={staticClasses.Title}>GyroForAlly</div>,
+    content: <Content />,
+    icon: <Icon />,
+    onDismount: () => routerHook.removeRoute(CHOOSER_ROUTE),
+  };
+});
