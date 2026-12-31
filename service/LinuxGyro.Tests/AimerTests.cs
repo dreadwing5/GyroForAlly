@@ -86,6 +86,19 @@ public sealed class AimerTests
     }
 
     [Fact]
+    public void ReadsEveryFileInGames()
+    {
+        var files = Directory.GetFiles(Path.Combine(RecordingsFactAttribute.Folder, "..", "games"), "*.ini");
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var settings = GameSettings.Parse(File.ReadAllText(file));
+            Assert.True(settings.Enabled);
+            Assert.Equal(settings.Sensitivity, settings.AccelSensitivity); // NOTE: the owner plays without acceleration
+        }
+    }
+
+    [Fact]
     public void AccelerationFollowsSensitivityWhenItIsNotSet() => Assert.Equal(3, GameSettings.Parse("[Gyro]\r\nsensitivity = 3\r\n").AccelSensitivity);
 
     [Theory]
