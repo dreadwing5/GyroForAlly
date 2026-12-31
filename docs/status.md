@@ -27,7 +27,9 @@ Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 
 
 - 57 of 91 sideways aiming moves were followed by a move back, by half the way (median 54%). Up and down 66 of 120. Some of that is going to the next target, but it fits "too fast".
 - Taken at face value this asks for about two thirds of 5.8, near 4.
-- The Ally is held leaned back by 64° while aiming, so turning is split over two sensor axes. Tests must cover that, not only an upright controller.
+- **Then at 4.0**, 4.6 minutes, 27 aims, 113 s of aiming, 118 shots: 26 of 57 sideways moves were turned back (46% instead of 63%), but the right stick helped in 17 of 28 aims instead of 6 of 26, which fits "too slow". Up and down went the other way, 164 of 245, perhaps because of recoil: twice as many shots. The Ally was leaned back 29° this time, and the fights were not the same, so this is a hint and no proof.
+- **The owner chose 4.8**, set on 2026-12-31. Sensitivity and AccelSensitivity change together, or acceleration goes on.
+- The Ally is held leaned back by 64° in one session and 29° in the other, so turning is split over two sensor axes. Tests must cover that, not only an upright controller.
 - Half of the aiming time the hands turn slower than about 7°/s, where tightening (3) and smoothing (6) act. Pulling the right trigger moves the aim by about 0.7° of hand turn.
 - The right stick helps in 6 of 26 aims, 6% of the time.
 - The sensors at rest: noise 0.03 to 0.05°/s, bias about 0.01°/s.
@@ -43,7 +45,7 @@ The owner wants the gyro in other first and third person shooters, and a test su
 
 The open question that decides the design: does a virtual mouse on the Linux side (`linux-gyro drive`, `mouse 300 0 0.4`) turn the camera while the owner aims? If it does, one Linux program with a profile for each game is enough and no game needs a mod. Compare with Steam Input's own gyro to mouse before building more.
 
-1. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10, and the owner's sensitivity is 5.8 while the panel's slider ends at 6. A turn meant to be 29° moved the camera only about half as far, estimated from screenshots. Measure it with a full circle while the owner holds the left trigger, then change both numbers so that it feels the same. Ask before saving them.
+1. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10, and the owner's sensitivity is 4.8 while the panel's slider ends at 6. A turn meant to be 29° moved the camera only about half as far, estimated from screenshots. Measure it with a full circle while the owner holds the left trigger, then change both numbers so that it feels the same. Ask before saving them.
 2. **Decide about other games.** The owner asked "why can't we make the plugin generic so that it will work with other games?". The answer is lost. The motion service, the gyro maths and the panel hardly depend on the game; the loader's DLL name, the output scale, the app id and the names do.
 3. **Camera hook** (`InstallCameraHook` in `src/main.cpp`, an empty TODO): turn the camera directly instead of moving the mouse. Find the camera yaw with PINCE, confirm it in Ghidra, hook it with MinHook. It would also let the gyro look around without aiming, which the mouse way cannot do.
 
