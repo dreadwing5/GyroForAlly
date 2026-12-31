@@ -8,13 +8,13 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 - **Hold to aim:** the gyro moves the camera only while the left trigger is held.
 - **Switching controllers:** the one that last had a button pressed is used, each with its own calibration.
 - **Motion service in C#**, on the Ally since 2026-12-31. Side by side with the Python one it replaced, 5902 of 5902 live readings from the Ally were the same.
-- **Test helpers:** `game.sh start`, `status` and `log`, `shot.sh` on the desktop and in Gaming Mode, and `linux-gyro fake`.
+- **Test helpers:** `game.sh start`, `status` and `log`, `shot.sh` on the desktop and in Gaming Mode, and `gyro-for-ally fake`.
 
 - **The whole way, in the game:** with the owner holding the left trigger, fake turns moved the camera, in Gaming Mode on 2026-12-31.
 
 ## The tests
 
-`dotnet test LinuxGyro.Tests` in `service/`, 56 tests, 7 s, all passed on 2026-12-31:
+`dotnet test GyroForAlly.Tests` in `service/`, 56 tests, 7 s, all passed on 2026-12-31:
 
 - **Like the first version:** the same motion through the C++ of the old mod and through the service gives the same camera speed and the same mouse movement, for made-up motion and for all 362,000 readings of the owner's play. One difference is meant: when a sensor sends only zeros, the mod goes on turning and the service does not.
 - **Aiming:** a turn of 30° moves the mouse as far as it should, leaned back by 0, 30, 64, 90 and -20°. A steady hand stays still for a minute, with a sensor that has a bias of 0.9°/s.
@@ -31,7 +31,7 @@ On the Ally, next to the running service and with aiming off, the new one saw To
 
 ## What the owner's play says
 
-Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 54 s of aiming, 54 shots. The owner's word: "too fast". The files are in `recordings/`, each with the settings of that session. The owner asked to have them on GitHub. They hold only buttons, sticks, triggers and motion. `LinuxGyro.Tests/Golden/make.sh` makes the mod's answers to them, which are not in git.
+Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 54 s of aiming, 54 shots. The owner's word: "too fast". The files are in `recordings/`, each with the settings of that session. The owner asked to have them on GitHub. They hold only buttons, sticks, triggers and motion. `GyroForAlly.Tests/Golden/make.sh` makes the mod's answers to them, which are not in git.
 
 - 57 of 91 sideways aiming moves were followed by a move back, by half the way (median 54%). Up and down 66 of 120. Some of that is going to the next target, but it fits "too fast".
 - Taken at face value this asks for about two thirds of 5.8, near 4.
@@ -44,7 +44,7 @@ Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 
 
 ## Next
 
-The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/linux-gyro/games`, and no mod in the game. It is **on the Ally since 2026-12-31 and switched on for Tomb Raider**; Asked whether it feels the same, better or worse than the mod, the owner said "good".
+The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/gyro-for-ally/games`, and no mod in the game. It is **on the Ally since 2026-12-31 and switched on for Tomb Raider**; Asked whether it feels the same, better or worse than the mod, the owner said "good".
 
 1. **Tomb Raider with ours:** the owner's word on it without smoothing (see 5) is still open.
 2. **Test in every game, without starting from scratch.** Left 4 Dead 2 and Portal 2 can start any map offline from the console, Borderlands 2 and Tomb Raider need a copy of a save at a good spot. Five tasks: turn to a target behind, hold on something small, follow something, switch between three targets, stick and gyro together. The owner scores each from 1 to 5.
@@ -54,7 +54,7 @@ The owner wants the gyro in other first and third person shooters, and a test su
 5. **Smoothing:** off in Tomb Raider on the Ally since 2026-12-31 (`SmoothingTime=0`), as a trial, because it delays slow movements by up to 0.125 s. The owner's word on it is open; `games/203160.ini` still has it on.
 6. **A clip at the top of the README.** The owner will film it later with a phone: hands, Ally and screen in one shot, 10 to 15 s. Show it to the owner before it goes on GitHub.
 
-A mouse from outside the game works in Tomb Raider (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `linux-gyro drive` turned the camera, and the same way back brought it to the very same picture.
+A mouse from outside the game works in Tomb Raider (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `gyro-for-ally drive` turned the camera, and the same way back brought it to the very same picture.
 
 ## How it came about
 

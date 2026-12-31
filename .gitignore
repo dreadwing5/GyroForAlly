@@ -4,3 +4,5 @@ __pycache__/
 bin/
 obj/
 /recordings/*.golden
+node_modules/
+/panel/dist/

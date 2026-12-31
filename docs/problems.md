@@ -5,8 +5,8 @@ Every problem met so far: what it looked like, why, and what helped. Newest firs
 ## If the gyro stops
 
 1. `tools/remote/game.sh status`: is the service active?
-2. `journalctl --user -u tr2013gyro-dsu -n 20`: is a controller found and in use?
-3. Is there a line `game <number>` for the game in front? If not, its file in `~/.config/linux-gyro/games` is missing, or it is not Gaming Mode.
+2. `journalctl --user -u gyro-for-ally -n 20`: is a controller found and in use?
+3. Is there a line `game <number>` for the game in front? If not, its file in `~/.config/gyro-for-ally/games` is missing, or it is not Gaming Mode.
 4. Which controller does the Ally pretend to be? `grep gamepad_profile_target ~/.local/share/opengamepadui/settings.cfg` should say `deck-uhid`. If it was changed while the game ran, close the game and start it again.
 5. Is the trigger really held? In Tomb Raider the camera takes the mouse only while Lara aims.
 6. Is anything else in the game that hooks the mouse? See "Our gyro sends movement, the camera stands still".
@@ -81,7 +81,7 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 
 ### A fake turn does not move the camera
 
-`linux-gyro fake` holds the trigger for the service only. The real left trigger must be held during the turn, about 4 s for each.
+`gyro-for-ally fake` holds the trigger for the service only. The real left trigger must be held during the turn, about 4 s for each.
 
 ## Motion
 
@@ -116,5 +116,5 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 
 - **"No route to host":** the Ally's Wi-Fi dozes. Ping until it answers; if it never does, wake its screen.
 - **Steam does not start over SSH:** there is no desktop environment. Use `systemd-run --user`.
-- **A recording stopped after 6 s:** `linux-gyro` ends when the SSH connection closes, also with `nohup`, because it handles that signal itself. Use `systemd-run --user --unit=... linux-gyro record <file>`.
+- **A recording stopped after 6 s:** `gyro-for-ally` ends when the SSH connection closes, also with `nohup`, because it handles that signal itself. Use `systemd-run --user --unit=... gyro-for-ally record <file>`.
 - **The wrong game is in front:** take a screenshot before a test.

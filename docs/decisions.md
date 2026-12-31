@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: The name is GyroForAlly
+
+**Decision.** `linux-gyro` is now GyroForAlly, everywhere: the repo, the program `gyro-for-ally`, its service and its folder `~/.config/gyro-for-ally`. Before that it was TR2013Gyro. Recordings and entries below keep the old names.
+
+**Why.** The owner: "Linux gyro is bad name", and chose this one. The old name said what it runs on and not what it is for.
+
+**Trade-off.** It names one device, though other controllers work too, and "ROG Ally" is a name of ASUS. GitHub sends the old address on to the new one.
+
+**Revisit when** it supports other handhelds, or ASUS minds.
+
 ## 2026-12-31: Nothing goes into the game
 
 **Decision.** The gyro stays outside: a service and a virtual mouse, made to work well on the Ally. No mod and no camera hook, also not somebody else's.
@@ -18,7 +28,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Why.** The service does the same with the same maths, without a Windows build, a loader or SDL. The panel could change only the mod's file.
 
-**Trade-off.** Settings are changed in a text file until there is a new panel. The camera hook that the mod had a place for would start from nothing. Its last version is in commit 6485b48. Two pieces of its maths stay in `service/LinuxGyro.Tests/Golden/mod.inc`, because the tests compare with them.
+**Trade-off.** Settings are changed in a text file until there is a new panel. The camera hook that the mod had a place for would start from nothing. Its last version is in commit 6485b48. Two pieces of its maths stay in `service/GyroForAlly.Tests/Golden/mod.inc`, because the tests compare with them.
 
 **Revisit when** the owner wants a panel for the service.
 

@@ -1,11 +1,11 @@
-# Linux Gyro
+# GyroForAlly
 
 Gyro aiming for shooters on Linux: a service that reads the gyro and moves a virtual mouse, with a settings file for each game. Read `docs/status.md` first: it says what works, what is open and what to do next. `docs/how-it-works.md` has the parts, `docs/problems.md` every problem so far with its cause and fix; read both before touching input or Wine. `docs/decisions.md` says why things are so.
 
 ## Two computers
 
 - **This PC** (Ubuntu) holds this repo, which is the main copy. It builds the service, but has no game and no controller to test with.
-- **The ROG Ally** (Bazzite, `ssh ally`) runs everything. A copy of the project is in `~/development/TR2013Gyro` there, the service is `~/.local/bin/linux-gyro`.
+- **The ROG Ally** (Bazzite, `ssh ally`) runs everything. A copy of the project is in `~/development/GyroForAlly` there, the service is `~/.local/bin/gyro-for-ally`.
 
 `tools/ally.sh` is the way from here to there:
 
@@ -25,8 +25,8 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 - The owner does not like Python. All code is C# (.NET 10, Native AOT), in `service/`.
 - The owner is playing on that machine. Never stop the game without asking: `game.sh stop` loses everything since the last checkpoint.
-- Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. Tests in a game use `linux-gyro drive --while-held`, and are started only after the owner has said, just then, that they are ready.
-- The files in `~/.config/linux-gyro/games` on the Ally hold the owner's own tuning. Show new values before saving over them.
+- Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. Tests in a game use `gyro-for-ally drive --while-held`, and are started only after the owner has said, just then, that they are ready.
+- The files in `~/.config/gyro-for-ally/games` on the Ally hold the owner's own tuning. Show new values before saving over them.
 - Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read `docs/problems.md` first.
 - Only single-player games. No injected DLL or fake input in anything with anti-cheat.
 - The Pixel style is not used here.
@@ -35,5 +35,5 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 ## Check a change
 
-1. Service: in `service/`, `dotnet csharpier format .` (once: `dotnet tool restore`) and `dotnet test LinuxGyro.Tests`. Run `LinuxGyro.Tests/Golden/make.sh` once in a new copy, or the tests with the owner's recorded play are skipped. Then `tools/ally.sh service`, and read `journalctl --user -u tr2013gyro-dsu` on the Ally.
-2. Movement: `~/.local/bin/linux-gyro fake --yaw 20` on the Ally, with the game in front and the owner holding the real left trigger: the game takes the mouse only while aiming. How it feels can only be judged by the owner, holding the Ally.
+1. Service: in `service/`, `dotnet csharpier format .` (once: `dotnet tool restore`) and `dotnet test GyroForAlly.Tests`. Run `GyroForAlly.Tests/Golden/make.sh` once in a new copy, or the tests with the owner's recorded play are skipped. Then `tools/ally.sh service`, and read `journalctl --user -u gyro-for-ally` on the Ally.
+2. Movement: `~/.local/bin/gyro-for-ally fake --yaw 20` on the Ally, with the game in front and the owner holding the real left trigger: the game takes the mouse only while aiming. How it feels can only be judged by the owner, holding the Ally.

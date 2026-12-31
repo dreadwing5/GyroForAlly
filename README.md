@@ -1,4 +1,4 @@
-# Linux Gyro
+# GyroForAlly
 
 Gyro aiming for shooters on Linux, made on a ROG Ally with Bazzite. Hold the left trigger and turn the device to aim. Tomb Raider (2013) is the first game.
 
@@ -70,7 +70,7 @@ S = S_{\mathrm{slow}} + (S_{\mathrm{fast}} - S_{\mathrm{slow}})\cdot \mathrm{cla
 
 In Valve's games $`C = 1 / (0.022\cdot \mathrm{sensitivity})`$, which is 15.15 at the usual sensitivity of 3.
 
-The code is in [`service/LinuxGyro/Aiming`](service/LinuxGyro/Aiming): `Stillness.cs` (1), `Motion.cs` (2, 3) and `Aim.cs` (4 to 7). The tests compare it with the C++ of the first version, reading by reading.
+The code is in [`service/GyroForAlly/Aiming`](service/GyroForAlly/Aiming): `Stillness.cs` (1), `Motion.cs` (2, 3) and `Aim.cs` (4 to 7). The tests compare it with the C++ of the first version, reading by reading.
 
 ### Read more
 
@@ -88,7 +88,7 @@ The code is in [`service/LinuxGyro/Aiming`](service/LinuxGyro/Aiming): `Stillnes
 On a PC with the .NET 10 SDK and gcc, with the Ally reachable as `ssh ally`:
 
 1. `tools/ally.sh service` builds the service and installs it on the Ally.
-2. Copy the files of your games from `games/` to `~/.config/linux-gyro/games` on the Ally. Changes work while the game runs.
+2. Copy the files of your games from `games/` to `~/.config/gyro-for-ally/games` on the Ally. Changes work while the game runs.
 3. Only for an 8BitDo: `tools/ally.sh push`, then run `tools/install-linux-helper.sh` on the Ally once.
 
 ## Uses
@@ -97,7 +97,7 @@ The maths of [GamepadMotionHelpers](https://github.com/JibbSmart/GamepadMotionHe
 
 ## Made with AI
 
-This was my idea, and Claude Opus 5.6 wrote the code. It is tested, but if anything is wrong I take full responsibility. [Open an issue](https://github.com/dreadwing5/linux-gyro/issues) and tell me, or send a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md).
+This was my idea, and Claude Opus 5.6 wrote the code. It is tested, but if anything is wrong I take full responsibility. [Open an issue](https://github.com/dreadwing5/GyroForAlly/issues) and tell me, or send a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

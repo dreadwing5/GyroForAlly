@@ -1,7 +1,7 @@
 # How it works
 
 ```
-controller ── service (linux-gyro) ──virtual mouse──> game (camera)
+controller ── service (gyro-for-ally) ──virtual mouse──> game (camera)
      └─────── Steam Input (virtual Xbox pad) ───────> game (buttons and sticks)
 ```
 
@@ -9,14 +9,14 @@ The gyro and the buttons take different ways. Steam gives the game an ordinary X
 
 ## The parts
 
-**Service** (`service/`, C#, the program `linux-gyro`, run by the user service `tr2013gyro-dsu`). It speaks DSU, also known as cemuhook, on `127.0.0.1:26760`. It finds controllers in two ways:
+**Service** (`service/`, C#, the program `gyro-for-ally`, run by the user service `gyro-for-ally`). It speaks DSU, also known as cemuhook, on `127.0.0.1:26760`. It finds controllers in two ways:
 
 - Motion sensors in evdev, such as "Pro Controller (IMU)" for the 8BitDo. The udev rule lets it read them without root.
 - Steam Deck reports in hidraw (`28de:1205`, or `28de:12fd` from InputPlumber on the Ally).
 
-It serves whichever controller last had a button pressed. For a game that has a file in `~/.config/linux-gyro/games` it works out the aiming (`service/LinuxGyro/Aiming`), moves a virtual mouse, and sends the motion to nobody. So no turn counts twice if something in the game listens to DSU as well. Which game is in front comes from `xprop -spy GAMESCOPE_FOCUSED_APP`, so this works in Gaming Mode only. While Steam's menu is open, that should be Steam and the gyro should rest; not checked yet. The back buttons travel in the byte that DSU uses for the touchpad (0x02 left, 0x04 right), which is our own addition.
+It serves whichever controller last had a button pressed. For a game that has a file in `~/.config/gyro-for-ally/games` it works out the aiming (`service/GyroForAlly/Aiming`), moves a virtual mouse, and sends the motion to nobody. So no turn counts twice if something in the game listens to DSU as well. Which game is in front comes from `xprop -spy GAMESCOPE_FOCUSED_APP`, so this works in Gaming Mode only. While Steam's menu is open, that should be Steam and the gyro should rest; not checked yet. The back buttons travel in the byte that DSU uses for the touchpad (0x02 left, 0x04 right), which is our own addition.
 
-**Test helpers.** `tools/remote/` starts the game and takes screenshots, on the desktop and in Gaming Mode. `linux-gyro fake` stops the service, takes its place, sends a turn and starts it again, also when it is interrupted.
+**Test helpers.** `tools/remote/` starts the game and takes screenshots, on the desktop and in Gaming Mode. `gyro-for-ally fake` stops the service, takes its place, sends a turn and starts it again, also when it is interrupted.
 
 ## On the Ally, outside this repo
 
@@ -26,8 +26,8 @@ It serves whichever controller last had a button pressed. For a game that has a 
 | Proton prefix | `~/.local/share/Steam/steamapps/compatdata/203160/pfx` |
 | In `user.reg`, of no use without the old mod | `[Software\\Wine\\DllOverrides]`: `"version"="native,builtin"` |
 | In `system.reg`, which lets a game read a DualSense itself | `[System\\ControlSet001\\Services\\winebus]`: `EnableHidraw` = `054C:0DF2`, `054C:0CE6` (from the first approach) |
-| udev rule | `/etc/udev/rules.d/70-tr2013gyro-imu.rules` |
-| Service | `~/.local/bin/linux-gyro`, `~/.config/systemd/user/tr2013gyro-dsu.service` |
+| udev rule | `/etc/udev/rules.d/70-gyro-for-ally.rules` |
+| Service | `~/.local/bin/gyro-for-ally`, `~/.config/systemd/user/gyro-for-ally.service` |
 | Steam launch options | `-norestrictions -nomemrestrict -managed` |
 
 Steam Input is on for both controllers.

@@ -30,7 +30,7 @@ stop)
     echo "still running after 15 s" >&2; exit 1 ;;
 status)
     if running; then echo "game: running"; else echo "game: not running"; fi
-    echo "gyro service: $(systemctl --user is-active tr2013gyro-dsu || true)" ;;
-log) journalctl --user -u tr2013gyro-dsu -n "${2:-30}" -o cat --no-pager ;;
+    echo "gyro service: $(systemctl --user is-active gyro-for-ally || true)" ;;
+log) journalctl --user -u gyro-for-ally -n "${2:-30}" -o cat --no-pager ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;
 esac

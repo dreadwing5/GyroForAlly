@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HOST="${ALLY_HOST:-ally}"
-DIR="${ALLY_DIR:-development/TR2013Gyro}"  # relative to the home folder there
+DIR="${ALLY_DIR:-development/GyroForAlly}"  # relative to the home folder there
 SSH=(ssh -o ConnectTimeout=10 -o ConnectionAttempts=3 -o ServerAliveInterval=5)
 SYNC=(rsync -e "${SSH[*]}" --itemize-changes
       --exclude .git --exclude /build --exclude /deps --exclude node_modules --exclude __pycache__
@@ -27,13 +27,13 @@ push) wake; "${SYNC[@]}" -rtpcu ./ "$HOST:$DIR/" ;;  # -u keeps files that are n
 service)  # builds the motion service here, then swaps it in and restarts it there
     out="$(mktemp -d)"
     trap 'rm -rf "$out"' EXIT
-    dotnet publish service/LinuxGyro -c Release -o "$out" --nologo -v quiet
+    dotnet publish service/GyroForAlly -c Release -o "$out" --nologo -v quiet
     wake
     "${SSH[@]}" "$HOST" 'mkdir -p ~/.local/bin ~/.config/systemd/user' </dev/null
-    rsync -e "${SSH[*]}" -t "$out/linux-gyro" "$HOST:.local/bin/"  # rsync swaps the file in whole
-    rsync -e "${SSH[*]}" -t tools/tr2013gyro-dsu.service "$HOST:.config/systemd/user/"
-    "${SSH[@]}" "$HOST" 'systemctl --user daemon-reload && systemctl --user enable -q tr2013gyro-dsu &&
-        systemctl --user restart tr2013gyro-dsu && sleep 1 && systemctl --user is-active tr2013gyro-dsu' </dev/null ;;
+    rsync -e "${SSH[*]}" -t "$out/gyro-for-ally" "$HOST:.local/bin/"  # rsync swaps the file in whole
+    rsync -e "${SSH[*]}" -t tools/gyro-for-ally.service "$HOST:.config/systemd/user/"
+    "${SSH[@]}" "$HOST" 'systemctl --user daemon-reload && systemctl --user enable -q gyro-for-ally &&
+        systemctl --user restart gyro-for-ally && sleep 1 && systemctl --user is-active gyro-for-ally' </dev/null ;;
 run) shift; [ $# -gt 0 ] || { echo "run what?" >&2; exit 2; }
     wake; "${SSH[@]}" "$HOST" "cd '$DIR' && $*" ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;

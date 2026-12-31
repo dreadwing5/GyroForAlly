@@ -1,3 +1,0 @@
-# Let the logged-in user read controller motion sensors (e.g. "Pro Controller (IMU)"),
-# so the linux-gyro service can run without root.
-SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_ACCELEROMETER}=="1", TAG+="uaccess"
