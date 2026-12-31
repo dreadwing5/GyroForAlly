@@ -2,7 +2,7 @@
 
 Gyro aiming for the ROG Ally on Bazzite. Hold the left trigger, move the Ally, aim.
 
-![Choosing the buttons that turn the gyro on](docs/buttons.png)
+![Aiming a bow in Tomb Raider by moving the Ally](docs/gameplay.webp)
 
 ## Why I made it
 
@@ -28,6 +28,8 @@ I got it working in the end, and then removed it. I just want to press install a
 - Small wrist movements for fine aiming, when the thumbstick isn't precise enough.
 - You pick the buttons that turn it on, or leave it always on.
 - Every game gets its own sensitivity, acceleration and smoothing. You change them from the Quick Access menu while you play.
+
+![Choosing the buttons that turn the gyro on](docs/buttons.png)
 
 It works by moving a virtual mouse, so any shooter that accepts a mouse should work. So far I've only tested it in Tomb Raider.
 

@@ -21,8 +21,7 @@
 2. Tomb Raider: `SmoothingTime` is 0 on the Ally as a trial, because smoothing delays slow movement by up to 0.125 s. How does it feel?
 3. Tomb Raider: `MouseCountsPerDegree` is a guess of 10. Two steps of `tools/remote/circle.sh` say about 19; a full circle gives the exact number. Change the sensitivity with it, so the speed stays the same.
 4. Portal 2, Left 4 Dead 2 and Borderlands 2. The first two can start any map from the console. Borderlands 2 needs a copy of a save.
-5. A clip for the README, filmed with a phone.
-6. Other controllers, starting from `feature/8bitdo`.
+5. Other controllers, starting from `feature/8bitdo`.
 
 ## Good to know
 
