@@ -1,6 +1,6 @@
 # GyroForAlly
 
-Gyro aiming for the ROG Ally. Hold the left trigger, move the Ally, and the camera follows your hands.
+Gyro aiming for the ROG Ally on Bazzite. Hold the left trigger, move the Ally, aim.
 
 ![Choosing the buttons that turn the gyro on](docs/buttons.png)
 
@@ -8,7 +8,7 @@ Gyro aiming for the ROG Ally. Hold the left trigger, move the Ally, and the came
 
 Steam already has gyro aiming, but it never felt good to me. So I tried [Gyro4All](https://github.com/gfgerard/Gyro4All) in Tomb Raider (2013), and getting it to run on the Ally was miserable:
 
-- It can't read the Ally's gyro. I had to make the Ally pretend to be a PlayStation controller.
+- On Bazzite it doesn't recognise the Ally's controller, so I had to make the Ally pretend to be a PlayStation one.
 - I had to change Steam's launch options, turn off Steam Input and move files around in the game's folder.
 - When the controller type changed while the game was running, the buttons died and the camera got stuck looking at the sky.
 
@@ -19,19 +19,17 @@ I got it working in the end, and then removed it. I just want to press install a
 | Made for | the Ally, on Bazzite | Windows |
 | The Ally's own gyro | works | only as a pretend PlayStation controller |
 | How it turns the camera | moves the mouse | changes the camera inside the game |
-| Games | should work in shooters that accept a mouse, tried in one so far | a long tested list, and others often work |
+| Games | shooters that accept a mouse | a long tested list, and others often work |
 | Looking around without aiming in Tomb Raider | no | yes |
 | Flick stick | no | yes |
 
-If you're on Windows, or you don't mind the setup, Gyro4All can do more.
-
 ## What it does
 
-- Aims with small movements of your hands, so you can fine-tune a shot the thumbstick can't.
+- Small wrist movements for fine aiming, when the thumbstick isn't precise enough.
 - You pick the buttons that turn it on, or leave it always on.
 - Every game gets its own sensitivity, acceleration and smoothing. You change them from the Quick Access menu while you play.
 
-It works by moving a virtual mouse, so any shooter that accepts a mouse should work. So far I've only tried it in Tomb Raider, on my own Ally.
+It works by moving a virtual mouse, so any shooter that accepts a mouse should work. So far I've only tested it in Tomb Raider.
 
 **Please stick to single-player games.** Anti-cheat could mistake it for a cheat and ban you.
 
@@ -49,7 +47,7 @@ You need an Ally with Bazzite and [Decky Loader](https://decky.xyz). There is no
 
 1. Start a game, press **…** and open GyroForAlly.
 2. Press **Use the gyro in this game**.
-3. Pick your **Gyro Button(s)** and move **Gyro Sensitivity** until it feels right. You feel every change right away.
+3. Pick your **Gyro Button(s)** and move **Gyro Sensitivity** until it feels right. Changes apply right away.
 4. Turn off Steam's own gyro for that game, or the two will fight over the camera.
 
 If it says it can't find a gyro, set the Ally's controller type to Steam Deck and restart.
