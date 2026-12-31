@@ -26,6 +26,7 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 - The owner does not like Python. New code on the Linux side is C# (.NET 10, Native AOT), in `service/`. Two exceptions, both agreed: `decky-plugin/main.py`, because Decky only loads Python, and the mod in C++ with CMake, because it is a 32-bit Windows DLL inside the game.
 - The owner is playing on that machine. Never stop the game without asking: `game.sh stop` loses everything since the last checkpoint.
+- Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. Tests in a game use `linux-gyro drive --while-held`, and are started only after the owner has said, just then, that they are ready.
 - `TR2013Gyro.ini` in the game folder holds the owner's own tuning. Never overwrite it; `reference/TR2013Gyro.ini` is a copy from 2026-12-31.
 - Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read the traps in `docs/how-it-works.md` first.
 - Only single-player games. No injected DLL or fake input in anything with anti-cheat.

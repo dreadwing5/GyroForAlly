@@ -13,6 +13,8 @@ const string Usage = """
     linux-gyro drive                       do what stdin says, line by line:
                                            turn <right> <up> <seconds>, mouse <right> <down> <seconds>,
                                            wait <seconds>, hold, release
+                    [--while-held]         wait until the left trigger is held calmly for 7 seconds,
+                                           and stop when it is let go or another button is pressed
     """;
 
 using var stop = new CancellationTokenSource();
@@ -38,6 +40,18 @@ try
             using (var controller = new FakeController(Dsu.Port, stop.Token))
                 new Drive(controller, stop.Token).Run(Console.In);
             return 0;
+        case ["drive", "--while-held"]:
+            if (!CalmHold.Wait(TimeSpan.FromMinutes(5), stop.Cancel, stop.Token))
+            {
+                Console.Error.WriteLine("nobody held the trigger calmly");
+                return 3;
+            }
+            using (var controller = new FakeController(Dsu.Port, stop.Token))
+                new Drive(controller, stop.Token).Run(Console.In);
+            if (!stop.IsCancellationRequested)
+                return 0;
+            Console.Error.WriteLine("stopped: the trigger was let go or another button was pressed");
+            return 4;
         default:
             Console.Error.WriteLine(Usage);
             return 2;
