@@ -23,13 +23,11 @@ It serves whichever controller last had a button pressed. For a game that has a 
 | What | Where |
 |---|---|
 | Game folder | `~/.local/share/Steam/steamapps/common/Tomb Raider` (app id 203160) |
-| In it, from the first version | the mod, no longer in this repo: `version.dll`, `TR2013Gyro.asi`, `SDL3.dll`, `TR2013Gyro.ini`, `TR2013Gyro.log`. It rests while the service aims |
 | Proton prefix | `~/.local/share/Steam/steamapps/compatdata/203160/pfx` |
-| In `user.reg` | `[Software\\Wine\\DllOverrides]`: `"version"="native,builtin"` |
-| In `system.reg` | `[System\\ControlSet001\\Services\\winebus]`: `EnableHidraw` = `054C:0DF2`, `054C:0CE6` (from the first approach) |
+| In `user.reg`, of no use without the old mod | `[Software\\Wine\\DllOverrides]`: `"version"="native,builtin"` |
+| In `system.reg`, which lets a game read a DualSense itself | `[System\\ControlSet001\\Services\\winebus]`: `EnableHidraw` = `054C:0DF2`, `054C:0CE6` (from the first approach) |
 | udev rule | `/etc/udev/rules.d/70-tr2013gyro-imu.rules` |
 | Service | `~/.local/bin/linux-gyro`, `~/.config/systemd/user/tr2013gyro-dsu.service` |
-| Panel | `~/homebrew/plugins/TR2013Gyro` (owned by root), also from the first version and of no use now |
 | Steam launch options | `-norestrictions -nomemrestrict -managed` |
 
 Steam Input is on for both controllers.
@@ -57,7 +55,6 @@ Steam Input is on for both controllers.
 - **The Ally has 0.86.1 since 2026-12-31.** 0.86.0 turns round the Y axis of the Deck report ([b3599bd](https://github.com/ShadowBlip/InputPlumber/commit/b3599bd0232681dadd83a29f7adfb67a40ca3100)) and sends gravity in the Deck's scale. Our reader turns the axis back and takes care of the scale. That was measured with a recording of the owner's movements: with the axis as sent, tipping the Ally turned gravity the wrong way (off by 69° after a tilt); turned back, by 2.4°. Before 0.82 the turning speed had 12 counts for a degree per second instead of 16.384 (checked against gravity in the recordings), so all settings from before 2026-12-31 were in degrees 27 % too small. The old mod does not know that: its `TR2013Gyro.ini` still says 4.8 and would now be 37 % faster. Check turning and leaning right after an update.
 - OpenGamepadUI sets the controls back to `deck-uhid` about 2 s after a game starts and again when it closes. The choice is `gamepad_profile_target` in `~/.local/share/opengamepadui/settings.cfg`, read when it starts. Do not swap the controls while Tomb Raider starts: it closes.
 - As a DualSense Edge the game read the pad itself in one run and looked up all the time with the sticks at rest. It does that whenever the controls change while it runs: the buttons are dead too, and only a restart helps.
-- With Steam Input on for the game (`UseSteamControllerConfig` 2), Gyro4All's log says `Steam Input handles the controller` and it can get no motion at all, though the DualSense sends it. What works since 2026-12-31: `ds5-edge` before the start, Steam Input off for Tomb Raider, `XInput=2` in `Gyro4All.ini`. The log then says `motion data available` and `shown as XInput controller 0`.
 
 **Motion**
 - A perfectly even turn can look like a controller at rest, and the automatic calibration would cancel it. Fake turns therefore ease in and out and carry a little noise.
@@ -65,7 +62,6 @@ Steam Input is on for both controllers.
 - The kernel tells only what changes. A reader must ask for the values once when it opens a sensor, or an axis that stands still is taken for zero.
 
 **The camera**
-- Gyro4All throws away every mouse movement in the game while the controls go through Steam Input, also when its own speed is 0. Its log then says `steam mouse: blocked`. `compare.sh ours` lets it pass.
 - With a controller in use, Tomb Raider takes mouse movement only while Lara really aims. Without that nothing moves, whichever mouse it is. So another gyro button, or always on, does not help for looking around.
 - `linux-gyro fake` holds the trigger for the service only. To see the camera move, the owner must hold the real left trigger during the fake turn, about 4 s for each.
 

@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: Nothing goes into the game
+
+**Decision.** The gyro stays outside: a service and a virtual mouse, made to work well on the Ally. No mod and no camera hook, also not somebody else's.
+
+**Why.** The owner tried Gyro4All in Tomb Raider, which turns the game's own camera. It felt good, but it needed the Ally as a DualSense, Steam Input off for the game, two of the game's libraries set aside and other launch options, and it broke several times in one evening. Ours needs none of that, works in any game that takes a mouse, and cannot be broken by an update of the game.
+
+**Trade-off.** The gyro does only what the game lets a mouse do: in Tomb Raider that is aiming, not looking around. It does not know the zoom, and mouse and pad are mixed.
+
+**Revisit when** a game the owner cares about does not take the mouse at all.
+
 ## 2026-12-31: The mod and its panel are gone
 
 **Decision.** The C++ mod for Tomb Raider and the Decky panel that set it up are out of the repo. The service aims in every game.
@@ -10,7 +20,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** Settings are changed in a text file until there is a new panel. The camera hook that the mod had a place for would start from nothing. Its last version is in commit 6485b48. Two pieces of its maths stay in `service/LinuxGyro.Tests/Golden/mod.inc`, because the tests compare with them.
 
-**Revisit when** the owner prefers the feel of a camera hook, as Gyro4All has one, or wants a panel for the service.
+**Revisit when** the owner wants a panel for the service.
 
 ## 2026-12-31: Our own gyro, although Steam has one
 

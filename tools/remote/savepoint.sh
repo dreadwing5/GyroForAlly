@@ -2,10 +2,10 @@
 # Keeps places in Tomb Raider to test the gyro at; runs on the Ally.
 # Usage: savepoint.sh keep <name> [slot] | put <name> | list
 #   keep   copies the game's last save in a slot (1), which may be a little before the place you see
-#   put    puts a kept place into slot 3, from where the game can load it at any time; the game must be closed
+#   put    puts a kept place into slot 2, from where the game can load it at any time; the game must be closed
 set -euo pipefail
 KEPT="${KEPT:-$HOME/linux-gyro-play/savepoints/203160}"
-TEST_SLOT=3
+TEST_SLOT=2  # the game must have saved there once itself, or Steam does not know the file
 if [ -z "${SAVES:-}" ]; then
     found=("$HOME"/.local/share/Steam/userdata/*/203160/remote)
     [ ${#found[@]} -eq 1 ] && [ -d "${found[0]}" ] || { echo "found no saves, or those of several accounts; set SAVES" >&2; exit 1; }

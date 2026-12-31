@@ -44,19 +44,17 @@ Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 
 
 ## Next
 
-The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/linux-gyro/games`, and no mod in the game. It is **on the Ally since 2026-12-31 and switched on for Tomb Raider**; the mod's log confirms that it gets no motion any more. Asked whether it feels the same, better or worse than the mod, the owner said "good".
+The owner wants the gyro in other first and third person shooters, and a test suite for it. The service can now aim by itself, with a file for each game in `~/.config/linux-gyro/games`, and no mod in the game. It is **on the Ally since 2026-12-31 and switched on for Tomb Raider**; Asked whether it feels the same, better or worse than the mod, the owner said "good".
 
-1. **Compare with Gyro4All in Tomb Raider.** Tried on 2026-12-31 after the Ally got Bazzite 45.20261228 with InputPlumber 0.86.1; the owner on Gyro4All: "okay this is good". Ours first did nothing there, because the trigger was not seen (fixed). After trying ours as well, without smoothing, the owner chose on the same day: "Lets use gyro4all", for Tomb Raider. No scores were given. `tools/remote/compare.sh ours | gyro4all | status` switches while the game runs, `tools/remote/gyro4all.sh on | off` sets it up with the game closed.
-2. **Compare in other games, without starting from scratch.** Left 4 Dead 2 and Portal 2 can start any map offline from the console, Borderlands 2 and Tomb Raider need a copy of a save at a good spot. Five tasks for each gyro: turn to a target behind, hold on something small, follow something, switch between three targets, stick and gyro together. The owner scores each without knowing which gyro is on.
-   **Tomb Raider's place is kept** since 2026-12-31: `tools/remote/savepoint.sh` on the Ally copies it into save slot 3 with the game closed, and the owner's progress stays in slot 1. The game saves over slot 3 while testing, so put it back before each test. Steam does not register a file that was put there by hand (not in `remotecache.vdf`), so the game must first save to slot 3 itself once. `lastcamp.dat` is shared by all slots. The saves are not in git.
+1. **Tomb Raider with ours:** the owner's word on it without smoothing (see 5) is still open.
+2. **Test in every game, without starting from scratch.** Left 4 Dead 2 and Portal 2 can start any map offline from the console, Borderlands 2 and Tomb Raider need a copy of a save at a good spot. Five tasks: turn to a target behind, hold on something small, follow something, switch between three targets, stick and gyro together. The owner scores each from 1 to 5.
+   **Tomb Raider's place is kept** since 2026-12-31. The game must save to a slot itself once, or Steam does not know it, so the test place is in slot 2 and the owner's story in slot 1. The game saves over slot 2 while testing; `tools/remote/savepoint.sh put` brings the kept place back with the game closed. `lastcamp.dat` is shared by all slots. The saves are not in git.
 3. **Calibrate.** `MouseCountsPerDegree` in Tomb Raider is still the first guess of 10; from two steps of `tools/remote/circle.sh` it should be about 19. A whole circle gives the exact number. Then change both numbers so that the speed stays the same.
 4. **For each new game:** does it take mouse movement while a pad is in use, does the picture flicker between pad and keyboard hints, how many counts make a degree. Offline only, because of anti-cheat. The owner does not like the feel of Steam's own gyro.
 5. **Smoothing:** off in Tomb Raider on the Ally since 2026-12-31 (`SmoothingTime=0`), as a trial, because it delays slow movements by up to 0.125 s. The owner's word on it is open; `games/203160.ini` still has it on.
 6. **A clip at the top of the README.** The owner will film it later with a phone: hands, Ally and screen in one shot, 10 to 15 s. Show it to the owner before it goes on GitHub.
 
 A mouse from outside the game works in Tomb Raider (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `linux-gyro drive` turned the camera, and the same way back brought it to the very same picture.
-
-Another way is a camera hook inside the game, as Gyro4All does it. It would also let the gyro look around without aiming, which the mouse cannot do in this game, but it would have to be made for every game.
 
 ## How it came about
 
