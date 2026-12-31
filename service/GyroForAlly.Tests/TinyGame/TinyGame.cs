@@ -44,6 +44,9 @@ sealed class TinyGame : IDisposable
 
     public TombRaiderCamera Camera() => new(() => Memory);
 
+    /// <summary>What the service has written so far: how far the hands turned to the side.</summary>
+    public int Total => Memory.TryRead(0x403024, out int total) ? total : 0;
+
     /// <summary>The game updates this camera once.</summary>
     public (float Yaw, float Pitch, int Calls) Update(byte camera)
     {
@@ -113,5 +116,14 @@ sealed class TinyGame : IDisposable
         {
             return null;
         }
+    }
+}
+
+sealed class WithTinyGame : FactAttribute
+{
+    public WithTinyGame()
+    {
+        if (!TinyGame.CanRun)
+            Skip = "needs gcc for 32-bit programs";
     }
 }

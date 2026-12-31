@@ -8,8 +8,7 @@ Every problem met so far: what it looked like, why, and what helped. Newest firs
 2. `tools/remote/game.sh log`: is a controller found and in use?
 3. Is there a line `game <number>` for the game in front? If not, its file in `~/.config/gyro-for-ally/games` is missing, or it is not Gaming Mode.
 4. Which controller does the Ally pretend to be? `grep gamepad_profile_target ~/.local/share/opengamepadui/settings.cfg` should say `deck-uhid`. If it was changed while the game ran, close the game and start it again.
-5. Is the trigger really held? In Tomb Raider the camera takes the mouse only while Lara aims.
-6. Is anything else in the game that hooks the mouse? See "Our gyro sends movement, the camera stands still".
+5. What does the log say about the camera? Another version of the game, or a mod in the same place, is refused.
 
 ## The controller type on the Ally
 
@@ -63,25 +62,21 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 
 ## The camera
 
-### Our gyro sends movement, the camera stands still
-
-- **Seen:** 2026-12-31, with another gyro mod loaded in the game and paused.
-- **Cause:** that mod threw away every mouse movement while the controls went through Steam Input: 399 of ours in 10 s.
-- **Fix:** no other gyro mod in the game. To see whether movement is sent, watch `syscw` in `/proc/<pid of the service>/io` while aiming: it must rise.
-
-### The gyro does not look around, only aims
-
-- **Cause:** with a controller in use Tomb Raider takes mouse movement only while Lara really aims, from any mouse. Another gyro button, or always on, does not change that.
-- **Fix:** none from outside the game. Other games must be tried one by one.
-
 ### Slow aiming feels late or sticky
 
-- **Cause:** below 8.2°/s movement is smoothed over 0.125 s, and below 4.1°/s it is made smaller.
-- **Fix:** `SmoothingTime=0`, on trial since 2026-12-31. Then 0.04 if it shakes. The controller type is worth about 2 ms, a frame at 60 fps 17 ms.
+- **Cause:** slow movement is smoothed, and the slowest is made smaller. 0.125 s of smoothing was too much.
+- **Fix:** `SmoothingTime=0.045`.
 
-### A fake turn does not move the camera
+### With a mouse, the gyro does not look around, only aims
 
-`gyro-for-ally fake` holds the trigger for the service only. The real left trigger must be held during the turn, about 4 s for each.
+- **Seen:** with our old virtual mouse. Steam's gyro is a mouse as well.
+- **Cause:** while Lara walks, the game takes the mouse only when it believes it is played with mouse and keyboard ([how it works](how-it-works.md)). When it does believe that, the cursor shows in menus and the button pictures change.
+- **Fix:** turn the camera itself.
+
+### Writing the camera's angles from outside makes the view judder
+
+- **Cause:** the game and the service run out of step, so one picture gets two turns and the next one none.
+- **Fix:** our function in the game adds the turn when the camera is updated.
 
 ## Motion
 
@@ -119,8 +114,6 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 ## Working from the PC
 
 - **A changed file does not arrive:** `rsync -t` skips a file of the same size and the same second. Use `-c` for `panel/dist/index.js`.
-- **One of the whole-way tests fails now and then:** two test runs at the same time take each other's virtual mouse. Run them one after the other.
-
 - **"No route to host":** the Ally's Wi-Fi dozes. Ping until it answers; if it never does, wake its screen.
 - **Steam does not start over SSH:** there is no desktop environment. Use `systemd-run --user`.
 - **A recording stopped after 6 s:** `gyro-for-ally` ends when the SSH connection closes, also with `nohup`, because it handles that signal itself. Use `systemd-run --user --unit=... gyro-for-ally record <file>`.

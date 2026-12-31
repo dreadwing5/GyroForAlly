@@ -7,11 +7,9 @@ static unsafe partial class Linux
 {
     public const short Readable = 1;
 
-    const int WriteOnly = 1;
     const int NonBlocking = 0x800;
     const int CloseOnExec = 0x80000;
     const int NotPermitted = 1;
-    const int Terminate = 15;
     const int Interrupted = 4;
     const int TryAgain = 11;
     const int NoAccess = 13;
@@ -26,8 +24,6 @@ static unsafe partial class Linux
 
     public static int OpenToRead(string path) => Open(path, NonBlocking);
 
-    public static int OpenToWrite(string path) => Open(path, WriteOnly);
-
     /// <summary>How many bytes were read, 0 if nothing is waiting. Throws when the device is gone.</summary>
     public static int Read(int handle, Span<byte> buffer)
     {
@@ -38,13 +34,6 @@ static unsafe partial class Linux
                 return (int)count;
         }
         return Marshal.GetLastPInvokeError() is TryAgain or Interrupted ? 0 : throw Error("read");
-    }
-
-    public static void Write(int handle, ReadOnlySpan<byte> data)
-    {
-        fixed (byte* start = data)
-            if (write(handle, start, (nuint)data.Length) != data.Length)
-                throw Error("write");
     }
 
     /// <summary>False when the other program does not have that memory, or is gone.</summary>
@@ -82,25 +71,7 @@ static unsafe partial class Linux
         }
     }
 
-    /// <summary>Asks a program to stop.</summary>
-    public static void End(int process) => _ = kill(process, Terminate);
-
     public static void Close(int handle) => _ = close(handle);
-
-    /// <summary>Asks a device for data. The request number must match the length of the answer.</summary>
-    public static void Ask(int handle, uint request, Span<byte> answer)
-    {
-        fixed (byte* start = answer)
-            if (ioctl(handle, request, start) < 0)
-                throw Error("ioctl");
-    }
-
-    /// <summary>Gives a device a number.</summary>
-    public static void Tell(int handle, uint request, int value)
-    {
-        if (ioctl(handle, request, (byte*)value) < 0)
-            throw Error("ioctl");
-    }
 
     public static void Wait(Span<Watch> watches, int milliseconds)
     {
@@ -138,17 +109,8 @@ static unsafe partial class Linux
     [LibraryImport("libc", SetLastError = true)]
     private static partial nint read(int handle, byte* buffer, nuint count);
 
-    [LibraryImport("libc", SetLastError = true)]
-    private static partial nint write(int handle, byte* buffer, nuint count);
-
-    [LibraryImport("libc")]
-    private static partial int kill(int process, int signal);
-
     [LibraryImport("libc")]
     private static partial int close(int handle);
-
-    [LibraryImport("libc", SetLastError = true)]
-    private static partial int ioctl(int handle, nuint request, byte* data);
 
     [LibraryImport("libc")]
     private static partial nint process_vm_readv(int process, Piece* here, nuint hereCount, Piece* there, nuint thereCount, nuint flags);

@@ -124,12 +124,13 @@ public sealed class TombRaiderCameraTests
     }
 
     [WithTinyGame]
-    public void TheHandsTurnTheCameraWithoutAMouse()
+    public void TheHandsTurnTheCamera()
     {
         using var game = new TinyGame();
         var folder = Directory.CreateTempSubdirectory().FullName;
-        File.WriteAllText(Path.Combine(folder, "203160.ini"), "[Gyro]\nSensitivity=2\n[Button]\nMode=Always\n[Output]\nCamera=Game");
-        using var aimer = new Aimer(() => 203160, new(folder), () => throw new InvalidOperationException("no mouse wanted"), _ => game.Camera());
+        File.WriteAllText(Path.Combine(folder, "203160.ini"), "[Gyro]\nSensitivity=2\n[Button]\nMode=Always");
+        var camera = game.Camera();
+        var aimer = new Aimer(() => 203160, new(folder), _ => camera);
 
         const int Resting = 750;
         var yaw = 0f;
@@ -138,7 +139,7 @@ public sealed class TombRaiderCameraTests
             var speed = i < Resting ? 0 : 30 * Math.PI / 2 * Math.Sin(Math.PI * (i - Resting) / 250);
             // NOTE: the sensors tremble, or a turn could pass for rest.
             Axes turning = new(i % 2 * 0.05, i % 3 * 0.03 - speed, 0);
-            Assert.True(aimer.TryTake("test", default, new((ulong)i * 4000, new(0, 1, 0), turning)));
+            aimer.Take("test", default, new((ulong)i * 4000, new(0, 1, 0), turning));
             if (i % 4 == 0)
                 yaw = game.Update(0).Yaw;
         }
@@ -282,14 +283,5 @@ public sealed class TombRaiderCameraTests
         }
 
         void Put(uint address, uint value) => BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan((int)address), value);
-    }
-
-    sealed class WithTinyGame : FactAttribute
-    {
-        public WithTinyGame()
-        {
-            if (!TinyGame.CanRun)
-                Skip = "needs gcc for 32-bit programs";
-        }
     }
 }

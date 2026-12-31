@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using GyroForAlly.Aiming;
+using GyroForAlly.Cameras;
 using GyroForAlly.Controllers;
 
 namespace GyroForAlly;
@@ -23,6 +24,9 @@ static class SettingsCommand
         }
         if (!int.TryParse(game, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number == 0)
             throw new FormatException($"not a game's number: {game}");
+
+        if (changes.Contains("--new") && !GameCamera.Games.Contains(number))
+            throw new FormatException($"the gyro does not work in game {number} yet");
 
         var path = Path.Combine(folder, $"{number}.ini");
         var isNew = changes.Contains("--new") && !File.Exists(path);
@@ -60,6 +64,10 @@ static class SettingsCommand
             foreach (var path in Directory.EnumerateFiles(folder, "*.ini").Order(StringComparer.Ordinal))
                 if (int.TryParse(Path.GetFileNameWithoutExtension(path), NumberStyles.None, CultureInfo.InvariantCulture, out var number))
                     json.WriteNumberValue(number);
+        json.WriteEndArray();
+        json.WriteStartArray("supported");
+        foreach (var number in GameCamera.Games)
+            json.WriteNumberValue(number);
         json.WriteEndArray();
         // The panel shows a picture of the device.
         json.WriteString("device", File.Exists(Board) ? File.ReadAllText(Board).Trim() : "");

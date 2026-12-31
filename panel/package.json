@@ -1,7 +1,7 @@
 {
   "name": "gyro-for-ally",
   "version": "1.0.0",
-  "description": "Gyro aiming for shooters on handhelds",
+  "description": "Gyro aiming that turns the game's own camera",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && rollup -c"

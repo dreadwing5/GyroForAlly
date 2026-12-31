@@ -58,6 +58,7 @@ const SubPage = ({ title, onBack, children }: { title: string; onBack: () => voi
 function Content() {
   const running = Number(Router.MainRunningApp?.appid ?? 0);
   const [games, setGames] = useState<number[] | null>(null);
+  const [supported, setSupported] = useState<number[]>([]);
   const [game, setGame] = useState(running);
   const [values, setValues] = useState<Values | null>(null);
   const [error, setError] = useState<string>();
@@ -68,11 +69,14 @@ function Content() {
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
   const list = async () => {
-    const answer = (await run([])) as Answer<{ games: number[]; device: string; hasMotion: boolean }>;
+    const answer = (await run([])) as Answer<{ games: number[]; supported: number[]; device: string; hasMotion: boolean }>;
     setHint(answer.trouble || (answer.values?.hasMotion === false ? NO_MOTION : ""));
     setDevice(answer.values?.device ?? "");
     setError(answer.error);
-    const found = answer.values?.games ?? [];
+    const known = answer.values?.supported ?? [];
+    setSupported(known);
+    // Version 1.0.0 could make a file for any game.
+    const found = (answer.values?.games ?? []).filter((g) => known.includes(g));
     setGames(found);
     if (!running && found.length) setGame((g) => g || found[0]);
   };
@@ -157,8 +161,11 @@ function Content() {
     return (
       <PanelSection>
         {picker}
-        {!choices.length && <PanelSectionRow>Start a game first.</PanelSectionRow>}
-        {game > 0 && (
+        {!choices.length && <PanelSectionRow>Start {supported.map(nameOf).join(" or ")} first.</PanelSectionRow>}
+        {game > 0 && !supported.includes(game) && (
+          <PanelSectionRow>The gyro doesn't work in this game yet. Steam's own gyro does.</PanelSectionRow>
+        )}
+        {supported.includes(game) && (
           <PanelSectionRow>
             <ButtonItem layout="below" onClick={start}>
               Use the gyro in this game

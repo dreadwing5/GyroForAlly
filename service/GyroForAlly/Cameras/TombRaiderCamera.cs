@@ -52,7 +52,11 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
             Log.Say(refused ? "Tomb Raider: cannot change the camera" : "Tomb Raider: the gyro is in the camera");
         }
         if (refused)
+        {
+            if (!game.Memory.TryRead(game.Memory.Start, out uint _))
+                (inside, refused) = (null, false); // NOTE: the game has ended, and the next start may be another version
             return false;
+        }
         // NOTE: the yaw gets smaller to the right, the pitch larger down. The game keeps the yaw between 0 and 2 pi itself; doing it here makes the view swing round.
         if (hook?.Add(-double.DegreesToRadians(right), -double.DegreesToRadians(up), Environment.TickCount64) == true)
             return true;
