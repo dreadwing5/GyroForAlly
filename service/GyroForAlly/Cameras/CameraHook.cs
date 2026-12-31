@@ -192,7 +192,12 @@ sealed class CameraHook
         to.Add([0x0F, 0x28, 0xC8]); // movaps xmm1,xmm0
         to.Add([0x0F, 0x54, 0x0D], code + Mask); // andps xmm1,[mask]
         to.Add([0x0F, 0x2F, 0x0D], code + Limit); // comiss xmm1,[limit]
-        to.Jump(0x77, "remember"); // ja
+        to.Jump(0x76, "tilt"); // jbe
+        to.Add([0xF3, 0x0F, 0x10, 0x91], kind.Pitch); // movss xmm2,[ecx+pitch]
+        to.Add([0x0F, 0x54, 0x15], code + Mask); // andps xmm2,[mask]
+        to.Add([0x0F, 0x2F, 0xCA]); // comiss xmm1,xmm2
+        to.Jump(0x73, "remember"); // jae: beyond the limit there is only the way back
+        to.Mark("tilt");
         to.Add([0xF3, 0x0F, 0x11, 0x81], kind.Pitch);
 
         to.Mark("remember");

@@ -25,6 +25,7 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     const int MostEntries = 16;
 
     static readonly TimeSpan beforeTryingAgain = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan longestWait = TimeSpan.FromMinutes(1);
 
     /// <summary>mov eax,[manager]; test eax,eax; jne ...; push 0x85220, which is the manager's size. The game makes it where it is first needed.</summary>
     static readonly byte?[] usesManager = [0xA1, null, null, null, null, 0x85, 0xC0, 0x75, null, 0x68, 0x20, 0x52, 0x08, 0x00];
@@ -34,6 +35,7 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     CameraHook? hook;
     bool refused;
     long lastTry;
+    TimeSpan wait = beforeTryingAgain;
 
     sealed record Inside(GameMemory Memory, uint Manager, CameraHook.Kind[] Kinds, uint Code, uint Data);
 
@@ -118,11 +120,14 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
 
     Inside? Look()
     {
-        if (inside is not null || (lastTry != 0 && Stopwatch.GetElapsedTime(lastTry) < beforeTryingAgain))
+        if (inside is not null || (lastTry != 0 && Stopwatch.GetElapsedTime(lastTry) < wait))
             return inside;
         lastTry = Stopwatch.GetTimestamp();
         if (find() is not { } memory || ProgramImage.Read(memory) is not { } image)
+        {
+            wait = beforeTryingAgain;
             return null;
+        }
         if (
             image.IndexOf(usesManager) is not { } use
             || image.FunctionsOf("ExplorationCameraController") is not { } follows
@@ -131,9 +136,13 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
             || image.RoomBehind(".data", CameraHook.DataLength) is not { } data
         )
         {
-            Log.Say("Tomb Raider: this version of the game keeps its camera elsewhere");
+            // NOTE: a game that has just started may not be all there yet. Looking takes long, so we ask less and less often.
+            if (wait == beforeTryingAgain)
+                Log.Say("Tomb Raider: no camera where this version of the game should have it");
+            wait = wait * 2 < longestWait ? wait * 2 : longestWait;
             return null;
         }
+        wait = beforeTryingAgain;
         inside = new(memory, image.ReadAt(use + 1), [new("following", follows, 0xD38, 0xD50), new("aiming", aims, 0x7F8, 0x810)], code, data);
         Log.Say($"Tomb Raider: found the camera, manager at {inside.Manager:x8}, classes {follows:x8} and {aims:x8}, room at {code:x8} and {data:x8}");
         return inside;

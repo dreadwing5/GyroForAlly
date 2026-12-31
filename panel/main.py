@@ -33,7 +33,7 @@ class Plugin:
                         self.trouble = ""
                 await self.service.wait()
                 await drawing
-            except OSError as e:
+            except Exception as e:  # whatever it is, the gyro has to come back
                 last = str(e)
                 decky.logger.error(last)
             self.trouble = last or "The gyro service stopped."
@@ -41,8 +41,12 @@ class Plugin:
 
     async def draw(self, lines):
         async for line in lines:
-            await self.show(json.loads(line))
-        await self.show({})
+            try:
+                await self.show(json.loads(line))
+            except Exception as e:  # the service must never wait for a reader
+                decky.logger.error(f"crosshair: {e!r}")
+        self.look = {}
+        await decky.emit("crosshair", {})
 
     async def show(self, look):
         self.look = look

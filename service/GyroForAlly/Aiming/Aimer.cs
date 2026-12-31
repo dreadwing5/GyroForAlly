@@ -40,6 +40,9 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? c
             camera.Turn(turn.X, turn.Y);
     }
 
+    /// <summary>No motion comes any more, so nobody would hide the crosshair.</summary>
+    public void Rest() => ShowCrosshair(null);
+
     void ShowCrosshair(GameSettings? settings)
     {
         var wanted = settings?.Crosshair is { Shape: not CrosshairShape.None } crosshair

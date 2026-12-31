@@ -44,7 +44,7 @@ async def check():
     os.mkdir(os.path.join(pretend, "bin"))
     path = os.path.join(pretend, "bin", "gyro-for-ally")
     with open(path, "w") as f:
-        f.write('#!/bin/sh\n[ "$1" = settings ] && echo "{}" && exit\necho listening >&2\necho \'{"Crosshair.Shape":"Dot"}\'\nexec cat\n')
+        f.write('#!/bin/sh\n[ "$1" = settings ] && echo "{}" && exit\necho listening >&2\necho nonsense\necho \'{"Crosshair.Shape":"Dot"}\'\nexec cat\n')
     os.chmod(path, 0o755)
     told.clear()
     _, look, _ = await attempt(pretend)

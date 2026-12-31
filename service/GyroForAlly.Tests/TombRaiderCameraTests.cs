@@ -96,6 +96,12 @@ public sealed class TombRaiderCameraTests
         Assert.Equal(1.3f, game.Update(0).Pitch, Near);
         camera.Turn(0, 10);
         Assert.Equal(1.3f - ten, game.Update(0).Pitch, Near);
+
+        game.Look(0, 0, -1.6f); // NOTE: the game itself may look steeper, and then the hands bring it back
+        camera.Turn(0, 5);
+        Assert.Equal(-1.6f, game.Update(0).Pitch, Near);
+        camera.Turn(0, -5);
+        Assert.Equal(-1.6f + ten / 2, game.Update(0).Pitch, Near);
     }
 
     [WithTinyGame]

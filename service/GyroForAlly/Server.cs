@@ -15,6 +15,7 @@ sealed class Server(Aimer aimer, Finder? finder = null)
     readonly Finder finder = finder ?? new();
     readonly List<Sample> samples = [];
     Controller? active;
+    long lastSample;
 
     public void Run(CancellationToken stop)
     {
@@ -32,6 +33,8 @@ sealed class Server(Aimer aimer, Finder? finder = null)
             }
 
             Linux.Wait(watches, LongestWaitMs);
+            if (Stopwatch.GetElapsedTime(lastSample).TotalMilliseconds > LongestWaitMs)
+                aimer.Rest();
             var gone = controllers.Values.Where(c => !TryServe(c, watches)).ToList();
             foreach (var controller in gone)
                 Drop(controller);
@@ -67,6 +70,8 @@ sealed class Server(Aimer aimer, Finder? finder = null)
             controller.WasPressed = false;
             if (controller != active)
                 continue;
+            if (samples.Count > 0)
+                lastSample = Stopwatch.GetTimestamp();
             foreach (var sample in samples)
                 aimer.Take(controller.Device, controller.Pad, sample);
         }

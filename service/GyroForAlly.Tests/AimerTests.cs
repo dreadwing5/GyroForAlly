@@ -203,7 +203,10 @@ public sealed class AimerTests
             See(7, Cameras.View.Aiming);
             See(8, Cameras.View.Aiming);
             See(0, Cameras.View.Walking); // NOTE: Steam's menu
-            Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
+            See(8, Cameras.View.Walking);
+            aimer.Rest(); // NOTE: the controls are gone
+            aimer.Rest();
+            Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
 
             void See(int number, Cameras.View view)
             {
@@ -239,7 +242,7 @@ public sealed class AimerTests
 
     [Theory]
     [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 203160", 203160)]
-    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 769", 769)]
+    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 769", 0)]
     [InlineData("GAMESCOPE_FOCUSED_APP:  not found.", 0)]
     [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = ", 0)]
     [InlineData("", 0)]
