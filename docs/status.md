@@ -1,31 +1,30 @@
 # Status
 
-2026-12-31. Update this when something changes.
+2027-01-01. Update this when something changes.
 
 ## Works
 
-- Gyro aiming in Tomb Raider with the Ally's own controls, in Gaming Mode. The owner checked it with the all-in-one plugin.
-- 1.0.0 is on GitHub. The ZIP comes from `tools/build.sh`.
-- The menu and the button page, over the running game (pressed by a script so far).
-- The all-in-one plugin: the owner installed the ZIP in Decky on 2026-12-31 with Tomb Raider open, and the service started and found the controls.
-- All 65 tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to a mouse. The delay there is under 0.1 ms.
+- Tomb Raider's own camera follows the gyro while Lara walks and while she aims. In the pause menu nothing moves. The owner tried it and found it much better than the mouse.
+- Everything is in one Decky plugin, from `tools/build.sh`. The owner installed 1.0.0 this way on 2026-12-31.
+- All tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to the camera of a small 32-bit program.
 
 ## Not tested
 
-- Aiming in a game with slowing down while shooting, the dead zone and the pause button.
+- The plugin with the camera in it. The owner tried the service on its own (`gyro-camera-test`). GitHub still has 1.0.0, which moves a mouse.
+- The crosshair, on the Ally. The service tells walking, aiming and menus apart, which we saw in the running game. Not seen yet: does Steam draw it over the game, what does that cost in frames, is it there in cut scenes, and does the aim really land where it was?
+- Slowing down while shooting, the dead zone and the pause button, in a game.
 - Any device other than the owner's Ally.
 
 ## Next
 
-1. Install 1.0.0 on another Ally.
-2. Tomb Raider: `SmoothingTime` is 0 on the Ally as a trial, because smoothing delays slow movement by up to 0.125 s. How does it feel?
-3. Tomb Raider: `MouseCountsPerDegree` is a guess of 10. Two steps of `tools/remote/circle.sh` say about 19; a full circle gives the exact number. Change the sensitivity with it, so the speed stays the same.
-4. Portal 2, Left 4 Dead 2 and Borderlands 2. The first two can start any map from the console. Borderlands 2 needs a copy of a save.
-5. A clip for the README, filmed with a phone.
-6. Other controllers, starting from `feature/8bitdo`.
+1. The owner's play tests: slow and fast turns, letting go of the trigger, long play without drift, any judder.
+2. Slower with zoom. We do not know yet where the game keeps its field of view; the owner has to aim several times while a script reads. Gyro4All slows down by tan(half the angle) / tan(27.5°).
+3. Different settings for walking and aiming.
+4. Flick stick.
+5. Borderlands 2.
 
 ## Good to know
 
-- Tomb Raider's sensitivity is 3.52. It was 4.8 before the Ally's units were corrected. At 5.8 the aim overshot in 63 % of the moves, at 4.0 in 46 %, but the stick had to help more often.
+- The owner's values for the camera: 2.5 times, always on, smoothing 0.045 s. They are what a new player starts with.
 - The Ally is held leaned back by 29° to 64°, so tests must cover a leaned device.
 - Tomb Raider's test place is kept as a save: slot 2, brought back by `tools/remote/savepoint.sh put` with the game closed. The owner's story is in slot 1.

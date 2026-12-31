@@ -10,7 +10,7 @@ enum GyroMode
     Toggle,
 }
 
-/// <summary>How the gyro aims in one game. The file has the same names as the mod's own, so that values can be copied.</summary>
+/// <summary>How the gyro aims in one game.</summary>
 sealed record GameSettings
 {
     static readonly Dictionary<string, Buttons> buttonNames = new(StringComparer.OrdinalIgnoreCase)
@@ -73,7 +73,8 @@ sealed record GameSettings
 
     /// <summary>The gyro rests while one of these is held, whatever the mode, to move the hands back.</summary>
     public Buttons PauseButton { get; init; }
-    public float MouseCountsPerDegree { get; init; } = 10;
+
+    public Crosshair Crosshair { get; init; } = new();
 
     /// <summary>Throws a <see cref="FormatException"/> that says what is wrong.</summary>
     public static GameSettings Parse(string text)
@@ -97,11 +98,21 @@ sealed record GameSettings
             SmoothingTime = Number("Gyro.SmoothingTime", usual.SmoothingTime),
             SpeedDeadzone = Number("Gyro.SpeedDeadzone", usual.SpeedDeadzone),
             TriggerDamping = Number("Gyro.TriggerDamping", usual.TriggerDamping),
-            Mode = ModeNamed(values.GetValueOrDefault("Button.Mode", nameof(GyroMode.WhileHeld))),
+            Mode = Named<GyroMode>("Mode", values.GetValueOrDefault("Button.Mode", nameof(GyroMode.WhileHeld))),
             Button = ButtonsNamed(values.GetValueOrDefault("Button.Button", "lefttrigger")),
             AimOnly = Number("Button.AimOnly", 0) != 0,
             PauseButton = ButtonsNamed(values.GetValueOrDefault("Button.PauseButton", "")),
-            MouseCountsPerDegree = Number("Output.MouseCountsPerDegree", usual.MouseCountsPerDegree),
+            Crosshair = new()
+            {
+                Shape = Named<CrosshairShape>("Shape", values.GetValueOrDefault("Crosshair.Shape", nameof(CrosshairShape.None))),
+                Color = Color(values.GetValueOrDefault("Crosshair.Color", usual.Crosshair.Color)),
+                Size = Number("Crosshair.Size", usual.Crosshair.Size),
+                Thickness = Number("Crosshair.Thickness", usual.Crosshair.Thickness),
+                Gap = Number("Crosshair.Gap", usual.Crosshair.Gap),
+                Opacity = Number("Crosshair.Opacity", usual.Crosshair.Opacity),
+                Outline = Number("Crosshair.Outline", 1) != 0,
+                WhileAiming = Number("Crosshair.WhileAiming", 0) != 0,
+            },
         };
         if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
             throw new FormatException("Button is empty");
@@ -138,7 +149,19 @@ sealed record GameSettings
             new("Button.Button", Word(Button)),
             new("Button.AimOnly", Word(AimOnly)),
             new("Button.PauseButton", Word(PauseButton)),
-            new("Output.MouseCountsPerDegree", Word(MouseCountsPerDegree)),
+            .. AllOfCrosshair(),
+        ];
+
+    public IEnumerable<KeyValuePair<string, string>> AllOfCrosshair() =>
+        [
+            new("Crosshair.Shape", Crosshair.Shape.ToString()),
+            new("Crosshair.Color", Crosshair.Color),
+            new("Crosshair.Size", Word(Crosshair.Size)),
+            new("Crosshair.Thickness", Word(Crosshair.Thickness)),
+            new("Crosshair.Gap", Word(Crosshair.Gap)),
+            new("Crosshair.Opacity", Word(Crosshair.Opacity)),
+            new("Crosshair.Outline", Word(Crosshair.Outline)),
+            new("Crosshair.WhileAiming", Word(Crosshair.WhileAiming)),
         ];
 
     static string Word(bool value) => value ? "1" : "0";
@@ -149,8 +172,11 @@ sealed record GameSettings
     static string Word(Buttons buttons) =>
         string.Join(',', buttonNames.Where(entry => buttons.HasFlag(entry.Value)).DistinctBy(entry => entry.Value).Select(entry => entry.Key));
 
-    static GyroMode ModeNamed(string name) =>
-        Enum.TryParse<GyroMode>(name, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : throw new FormatException($"unknown Mode: {name}");
+    static T Named<T>(string setting, string name)
+        where T : struct, Enum =>
+        Enum.TryParse<T>(name, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : throw new FormatException($"unknown {setting}: {name}");
+
+    static string Color(string word) => word.Length == 6 && word.All(char.IsAsciiHexDigit) ? word : throw new FormatException($"not a color: {word}");
 
     static Buttons ButtonsNamed(string names)
     {
@@ -172,7 +198,7 @@ sealed record GameSettings
             if (line[0] == '[')
                 section = line.Trim('[', ']', ' ');
             else if (line.Split('=', 2, StringSplitOptions.TrimEntries) is [var name, var value])
-                values.TryAdd($"{section}.{name}", value); // NOTE: Windows takes the first of two, and so did the mod
+                values.TryAdd($"{section}.{name}", value); // NOTE: the first of two counts
         }
         return values;
     }

@@ -4,11 +4,12 @@ using System.Globalization;
 namespace GyroForAlly.Aiming;
 
 /// <summary>
-/// Follows which game gets the input in Gaming Mode. While Steam's own menu is open that is Steam, so the gyro rests. On the desktop there is no answer.
+/// Follows which game gets the input in Gaming Mode. While Steam's own menu is open there is none, so the gyro rests. On the desktop there is no answer.
 /// </summary>
 sealed class GameInFront : IDisposable
 {
     const string Property = "GAMESCOPE_FOCUSED_APP";
+    const int Steam = 769;
 
     static readonly TimeSpan beforeTryingAgain = TimeSpan.FromSeconds(5);
 
@@ -35,6 +36,7 @@ sealed class GameInFront : IDisposable
     internal static int Read(string line) =>
         line.StartsWith(Property + "(", StringComparison.Ordinal)
         && int.TryParse(line[(line.IndexOf('=') + 1)..].Split(',')[0], CultureInfo.InvariantCulture, out var value)
+        && value != Steam
             ? value
             : 0;
 

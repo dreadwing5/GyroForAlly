@@ -1,6 +1,5 @@
 namespace GyroForAlly;
 
-/// <summary>Buttons in the order of the four button bytes of a DSU packet.</summary>
 [Flags]
 enum Buttons : uint
 {
@@ -22,8 +21,6 @@ enum Buttons : uint
     South = 1 << 14,
     West = 1 << 15,
     Home = 1 << 16,
-
-    // NOTE: DSU has no back buttons. The mod reads these two bits of the unused touchpad byte.
     LeftBack = 1 << 25,
     RightBack = 1 << 26,
 }

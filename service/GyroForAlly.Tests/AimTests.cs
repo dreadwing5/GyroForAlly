@@ -6,7 +6,7 @@ using GyroForAlly.Controllers;
 
 namespace GyroForAlly.Tests;
 
-/// <summary>The aiming must feel like the mod. Golden/make.sh wrote down what the mod's own C++ makes of the same motion.</summary>
+/// <summary>The aiming must feel like the first version, a mod. Golden/make.sh wrote down what the mod's own C++ makes of the same motion.</summary>
 public sealed class AimTests
 {
     static readonly GameSettings plain = new()
@@ -16,20 +16,13 @@ public sealed class AimTests
         Mode = GyroMode.Always,
     };
 
-    static readonly GameSettings accelerated = plain with
-    {
-        Sensitivity = 2,
-        AccelSensitivity = 5,
-        AccelLowSpeed = 5,
-        AccelHighSpeed = 60,
-        MouseCountsPerDegree = 19.3f,
-    };
+    static readonly GameSettings accelerated = plain with { Sensitivity = 2, AccelSensitivity = 5, AccelLowSpeed = 5, AccelHighSpeed = 60 };
 
     [Fact]
-    public void MovesTheMouseLikeTheMod() => Compare(Path.Combine(AppContext.BaseDirectory, "Golden", "made-up.bin"), 4000);
+    public void TurnsLikeTheMod() => Compare(Path.Combine(AppContext.BaseDirectory, "Golden", "made-up.bin"), 4000);
 
     [RecordingsFact]
-    public void MovesTheMouseLikeTheModInRealPlay()
+    public void TurnsLikeTheModInRealPlay()
     {
         foreach (var file in Directory.GetFiles(RecordingsFactAttribute.Folder, "*.golden"))
             Compare(file, 100_000);
@@ -62,7 +55,7 @@ public sealed class AimTests
         var entries = Entries(file);
         Assert.True(entries.Length >= fewest);
         var motion = new Motion();
-        var (first, second) = (new Aim(), new Aim());
+        var (first, second) = (new Counts(10), new Counts(19.3f));
         var (firstCamera, secondCamera) = (new Aim(), new Aim());
         var (firstMoved, secondMoved) = (default(Moved), default(Moved));
         for (var i = 0; i < entries.Length; i++)
@@ -120,6 +113,26 @@ public sealed class AimTests
         public readonly Moved PlainMoved;
         public readonly Moved AcceleratedMoved;
         public readonly float Confidence;
+    }
+}
+
+/// <summary>The first version moved a mouse, so its answers are whole counts of a mouse.</summary>
+sealed class Counts(float perDegree)
+{
+    readonly Aim aim = new();
+    Vector2 rest;
+
+    public (int Right, int Down) Take(Motion motion, Pad pad, float seconds, GameSettings settings)
+    {
+        if (aim.Turn(motion, pad, seconds, settings) is not { } turn)
+        {
+            rest = default;
+            return default;
+        }
+        rest += new Vector2(turn.X, -turn.Y) * perDegree;
+        var (right, down) = ((int)rest.X, (int)rest.Y);
+        rest -= new Vector2(right, down);
+        return (right, down);
     }
 }
 

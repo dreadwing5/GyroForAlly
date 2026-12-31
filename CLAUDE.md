@@ -1,6 +1,6 @@
 # GyroForAlly
 
-Gyro aiming for shooters on Linux: a service that reads the gyro and moves a virtual mouse, with a settings file for each game. Read `docs/status.md` first: it says what works, what is open and what to do next. `docs/how-it-works.md` has the parts, `docs/problems.md` every problem so far with its cause and fix; read both before touching input or Wine. `docs/decisions.md` says why things are so.
+Gyro aiming for the ROG Ally: a service that reads the gyro and turns the camera inside the game, in a Decky plugin, with a settings file for each game. The owner makes it to understand gyro aiming and to be able to change every part of it. Steam already does gyro as a mouse, so this does not. Read `docs/status.md` first: it says what works, what is open and what to do next. `docs/how-it-works.md` has the parts, `docs/problems.md` every problem so far with its cause and fix; read both before touching input or Wine. `docs/decisions.md` says why things are so.
 
 ## Two computers
 
@@ -27,10 +27,11 @@ Run `diff` before `push`, in case something was changed on the Ally.
 - The owner does not like Python. All code is C# (.NET 10, Native AOT), in `service/`. Decky wants `panel/main.py`; it only starts `gyro-for-ally serve` and passes words on to `gyro-for-ally settings`, so keep it that small.
 - Only the device's own controls are supported on `main`. The 8BitDo code is on the branch `feature/8bitdo`.
 - The owner is playing on that machine. Never stop the game without asking: `game.sh stop` loses everything since the last checkpoint.
-- Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. Tests in a game use `gyro-for-ally drive --while-held`, and are started only after the owner has said, just then, that they are ready.
+- Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. A test that moves the camera is started only after the owner has said, just then, that they are ready.
 - The files in `~/.config/gyro-for-ally/games` on the Ally hold the owner's own tuning. Show new values before saving over them.
 - Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read `docs/problems.md` first.
-- Only single-player games. No injected DLL or fake input in anything with anti-cheat.
+- Only single-player games without anti-cheat: the service changes the memory of the game.
+- Gyro4All is the model, but its code is GPL and must stay out. Take facts, check them in the game's own program, write the code ourselves.
 - The Pixel style is not used here.
 - Writing: short and plain, like a person. The README says what the app does and how to install it, nothing about folders, tools or SSH. No "this, not that". Docs hold only what somebody will need again.
 - Nothing personal in the repo: no addresses, account ids or network details. Use the `ally` alias.
@@ -39,4 +40,4 @@ Run `diff` before `push`, in case something was changed on the Ally.
 ## Check a change
 
 1. Service: in `service/`, `dotnet csharpier format .` (once: `dotnet tool restore`) and `dotnet test GyroForAlly.Tests`. Run `GyroForAlly.Tests/Golden/make.sh` once in a new copy, or the tests with the owner's recorded play are skipped. Then `tools/ally.sh update`, and read the newest file in `~/homebrew/logs/gyro-for-ally` on the Ally.
-2. Movement: `~/homebrew/plugins/gyro-for-ally/bin/gyro-for-ally fake --yaw 20` on the Ally, with the game in front and the owner holding the real left trigger: the game takes the mouse only while aiming. How it feels can only be judged by the owner, holding the Ally.
+2. The camera: `~/homebrew/plugins/gyro-for-ally/bin/gyro-for-ally camera 203160` on the Ally shows its angles live and changes nothing. How it feels can only be judged by the owner, holding the Ally.

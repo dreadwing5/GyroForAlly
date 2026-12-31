@@ -15,6 +15,7 @@ class Plugin:
     service = None
     is_ending = False
     trouble = ""  # why the service does not run
+    look = {}  # how the crosshair looks now; empty is none
 
     async def _main(self):
         while not self.is_ending:
@@ -23,18 +24,36 @@ class Plugin:
                 # The service ends when its stdin closes, so it cannot outlive this.
                 self.service = await asyncio.create_subprocess_exec(
                     PROGRAM, "serve", "--until-input-ends", env=ENV,
-                    stdin=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                drawing = asyncio.create_task(self.draw(self.service.stdout))
                 async for line in self.service.stderr:
                     last = line.decode().strip()
                     decky.logger.info(last)
                     if last.startswith("listening"):
                         self.trouble = ""
                 await self.service.wait()
-            except OSError as e:
+                await drawing
+            except Exception as e:  # whatever it is, the gyro has to come back
                 last = str(e)
                 decky.logger.error(last)
             self.trouble = last or "The gyro service stopped."
             await asyncio.sleep(2)
+
+    async def draw(self, lines):
+        async for line in lines:
+            try:
+                await self.show(json.loads(line))
+            except Exception as e:  # the service must never wait for a reader
+                decky.logger.error(f"crosshair: {e!r}")
+        self.look = {}
+        await decky.emit("crosshair", {})
+
+    async def show(self, look):
+        self.look = look
+        await decky.emit("crosshair", look)
+
+    async def crosshair(self):
+        return self.look
 
     async def _unload(self):
         self.is_ending = True

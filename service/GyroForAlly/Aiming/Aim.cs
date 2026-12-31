@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace GyroForAlly.Aiming;
 
-/// <summary>Turns the motion of the hands into mouse movement, the way the mod does it (GyroForAlly.Tests/Golden/mod.inc).</summary>
+/// <summary>Turns the motion of the hands into a turn of the camera, the way the first version did (GyroForAlly.Tests/Golden/mod.inc).</summary>
 sealed class Aim
 {
     const byte TriggerPulled = 128;
@@ -10,14 +10,13 @@ sealed class Aim
     const float DampingFades = 0.15f;
 
     Vector2 smooth;
-    Vector2 rest;
     bool isToggledOn = true;
     bool wasHeld;
     int trigger;
     float damping;
 
-    /// <summary>Mouse counts to the right and down.</summary>
-    public (int Right, int Down) Take(Motion motion, Pad pad, float seconds, GameSettings settings)
+    /// <summary>Degrees of the camera to the right and up. Null while the gyro is off.</summary>
+    public Vector2? Turn(Motion motion, Pad pad, float seconds, GameSettings settings)
     {
         var turning = motion.PlayerSpace(settings.YawRelaxFactor);
         if (settings.InvertX)
@@ -27,14 +26,10 @@ sealed class Aim
         var camera = Camera(turning, seconds, settings) * (1 - Damping(pad, seconds) * Math.Clamp(settings.TriggerDamping / 100, 0, 1));
         if (!IsOn(pad, settings))
         {
-            smooth = rest = default;
-            return default;
+            smooth = default;
+            return null;
         }
-
-        rest += new Vector2(camera.X, -camera.Y) * seconds * settings.MouseCountsPerDegree;
-        var (right, down) = ((int)rest.X, (int)rest.Y);
-        rest -= new Vector2(right, down);
-        return (right, down);
+        return camera * seconds;
     }
 
     /// <summary>Degrees per second of the camera for those of the hands.</summary>
@@ -92,7 +87,7 @@ sealed class Aim
         };
     }
 
-    /// <summary>For the triggers it counts how far they are pulled, as in the mod.</summary>
+    /// <summary>For the triggers it counts how far they are pulled.</summary>
     static bool IsHeld(Pad pad, Buttons wanted) =>
         (pad.Buttons & wanted & ~(Buttons.LeftTrigger | Buttons.RightTrigger)) != 0
         || (wanted.HasFlag(Buttons.LeftTrigger) && pad.LeftTrigger > TriggerPulled)

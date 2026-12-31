@@ -1,30 +1,37 @@
+using System.Buffers.Binary;
 using GyroForAlly.Controllers;
 
 namespace GyroForAlly.Tests;
 
 /// <summary>
-/// The files hold real reports of the Ally and random ones, each with the packet that the first version of the service, in Python, made of it.
+/// The file holds real reports of the Ally and random ones, each with the network packet that the first version of the service, in Python, made of it.
 /// </summary>
 public sealed class RecordedTests
 {
-    const uint Server = 0x12345678;
     const int ReportLength = 64;
+    const int PacketLength = 100;
 
     [Fact]
-    public void DeckReportsBecomeTheSamePackets()
+    public void ReadsReportsLikeTheFirstVersion()
     {
-        var data = Load("deck.bin");
-        var id = Dsu.IdFor("/dev/hidraw4");
-        var packet = new byte[Dsu.PadDataLength];
+        ReadOnlySpan<byte> data = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recorded", "deck.bin"));
         var count = 0;
-        for (; data.Length > 0; data = data[(ReportLength + packet.Length)..])
+        for (; data.Length > 0; data = data[(ReportLength + PacketLength)..], count++)
         {
-            Assert.True(DeckController.TryDecode(data[..ReportLength], (ulong)(1000 + count * 4000), out var pad, out var sample));
-            Dsu.WritePadData(packet, Server, (uint)++count, id, pad, sample);
-            Assert.Equal(data.Slice(ReportLength, packet.Length), packet);
+            Assert.True(DeckController.TryDecode(data[..ReportLength], 0, out var pad, out var sample));
+            var packet = data.Slice(ReportLength, PacketLength);
+            Assert.Equal((Buttons)BinaryPrimitives.ReadUInt32LittleEndian(packet[36..]), pad.Buttons);
+            Assert.Equal((packet[54], packet[55]), (pad.RightTrigger, pad.LeftTrigger));
+            Same(packet[76..], sample.Acceleration);
+            Same(packet[88..], sample.Turning);
         }
         Assert.Equal(600, count);
     }
 
-    static ReadOnlySpan<byte> Load(string file) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recorded", file));
+    static void Same(ReadOnlySpan<byte> expected, Axes axes)
+    {
+        Assert.Equal(BinaryPrimitives.ReadSingleLittleEndian(expected), (float)axes.X);
+        Assert.Equal(BinaryPrimitives.ReadSingleLittleEndian(expected[4..]), (float)axes.Y);
+        Assert.Equal(BinaryPrimitives.ReadSingleLittleEndian(expected[8..]), (float)axes.Z);
+    }
 }

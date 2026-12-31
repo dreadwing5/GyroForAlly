@@ -4,7 +4,7 @@ namespace GyroForAlly.Aiming;
 
 /// <summary>
 /// Finds out what the sensors say while the controller lies still, so that this can be taken off. After GamepadMotionHelpers by Julian "Jibb" Smart
-/// (MIT, third_party/GamepadMotion.hpp), in the way that the mod uses it: stillness together with sensor fusion.
+/// (MIT, third_party/GamepadMotion.hpp), in the way that the first version used it: stillness together with sensor fusion.
 /// </summary>
 sealed class Stillness
 {

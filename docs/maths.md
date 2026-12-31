@@ -25,7 +25,7 @@ w = -(g_y\,\omega_y + g_z\,\omega_z)
 \mathrm{yaw} = -\mathrm{sign}(w)\cdot\min\left(1.41\,|w|,\ \sqrt{\omega_y^2 + \omega_z^2}\right) \qquad \mathrm{pitch} = \omega_x
 ```
 
-**4. Tightening.** Below 3°/s movement shrinks, so a steady hand stays still. It never stops all at once, as it would with a dead zone. With the speed $`v`$ and the movement $`u = (\mathrm{yaw},\ \mathrm{pitch})`$:
+**4. Tightening.** The numbers here are the usual ones; Tomb Raider has its own in [`games/203160.ini`](../games/203160.ini). Below 3°/s movement shrinks, so a steady hand stays still. It never stops all at once, as it would with a dead zone. With the speed $`v`$ and the movement $`u = (\mathrm{yaw},\ \mathrm{pitch})`$:
 
 ```math
 u \leftarrow u\cdot\min\left(1,\ \frac{v}{3}\right)
@@ -48,13 +48,11 @@ s \leftarrow s + \left((1 - d)\,u - s\right)\left(1 - e^{-\Delta t / 0.125}\righ
 S = S_{\mathrm{slow}} + (S_{\mathrm{fast}} - S_{\mathrm{slow}})\cdot \mathrm{clamp}\left(\frac{v - v_{\mathrm{slow}}}{v_{\mathrm{fast}} - v_{\mathrm{slow}}},\ 0,\ 1\right)
 ```
 
-**7. Mouse.** $`C`$ is how many mouse counts turn the camera by one degree. It differs from game to game. Up and down is scaled by 0.8, and what is left after rounding goes into the next reading.
+**7. Camera.** Up and down is scaled by 0.8. The turn is added to a running total, and each time the game updates its camera, it takes what is new.
 
 ```math
-\mathrm{counts} = u\cdot S\cdot C\cdot\Delta t
+\mathrm{turn} = u\cdot S\cdot\Delta t
 ```
-
-In Valve's games $`C = 1 / (0.022\cdot \mathrm{sensitivity})`$, which is 15.15 at the usual sensitivity of 3.
 
 The code is in [`service/GyroForAlly/Aiming`](../service/GyroForAlly/Aiming): `Stillness.cs` (1), `Motion.cs` (2, 3) and `Aim.cs` (4 to 7). The tests compare it with the C++ of the first version, reading by reading.
 

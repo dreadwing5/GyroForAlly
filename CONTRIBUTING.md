@@ -24,6 +24,7 @@ dotnet test GyroForAlly.Tests
 ## Before you send it
 
 - `dotnet csharpier format .` and `dotnet test GyroForAlly.Tests` pass, and you have tried the change in a game.
-- For another game, add a file to `games/`, named after its number in Steam. Single-player games only: anti-cheat may take a virtual mouse for cheating.
+- Another game needs two things: a class in `service/GyroForAlly/Cameras/` that finds and turns its camera, like `TombRaiderCamera.cs`, and a file in `games/`, named after its number in Steam, with values to start from. Single-player games only: anti-cheat bans people for changing a game's memory.
+- [Gyro4All](https://github.com/gfgerard/Gyro4All) knows many cameras, but its licence is GPL and this one is MIT, so don't copy its code.
 - The code follows the rules in [CLAUDE.md](CLAUDE.md). Why things are the way they are is in [docs/decisions.md](docs/decisions.md).
 - If AI helped you write it, say so. You are still responsible for what you send.

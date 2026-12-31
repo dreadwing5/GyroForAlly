@@ -31,7 +31,7 @@ public sealed class AimerTests
     [Fact]
     public void ASteadyHandStaysStill()
     {
-        var (motion, aim) = (new Motion(), new Aim());
+        var (motion, aim) = (new Motion(), new Counts(10));
         var random = new Random(3);
         var moved = (Right: 0, Down: 0);
         for (var i = 0; i < 60 * Rate; i++)
@@ -48,7 +48,7 @@ public sealed class AimerTests
     [Fact]
     public void ASensorThatDiesDoesNotGoOnTurning()
     {
-        var (motion, aim) = (new Motion(), new Aim());
+        var (motion, aim) = (new Motion(), new Counts(10));
         for (var i = 0; i < Rate; i++)
             Feed(motion, aim, aiming, usual, i, new(0, 1, 0), new(0, 50 + i % 3, 0));
         for (var i = Rate; i < 2 * Rate; i++)
@@ -64,7 +64,7 @@ public sealed class AimerTests
     public void TheButtonDecides(string mode, string button, bool[] expected)
     {
         var settings = GameSettings.Parse($"[Button]\nMode={mode}\nButton={button}");
-        var (motion, aim) = (new Motion(), new Aim());
+        var (motion, aim) = (new Motion(), new Counts(10));
         bool[] held = [false, true, true, false, true];
         for (var part = 0; part < held.Length; part++)
         {
@@ -146,22 +146,39 @@ public sealed class AimerTests
     }
 
     [Fact]
-    public void TheModGetsTheMotionWhenTheServiceDoesNotAim()
+    public void TurnsOnlyTheCameraOfTheGameInFront()
     {
         var folder = Directory.CreateTempSubdirectory("gyro-for-ally-").FullName;
         try
         {
-            File.WriteAllText(Path.Combine(folder, "620.ini"), "[Gyro]");
-            var game = 550;
-            var tries = 0;
-            using var aimer = new Aimer(() => game, new(folder), () => throw new IOException($"try {++tries}"));
-            Assert.False(aimer.TryTake("a", aiming, default));
-            Assert.Equal(0, tries); // NOTE: no mouse where none is needed
+            File.WriteAllText(Path.Combine(folder, "7.ini"), "[Button]\nMode=Always");
+            File.WriteAllText(Path.Combine(folder, "8.ini"), "[Button]\nMode=Always");
+            var camera = new CountingCamera();
+            var (game, asked) = (0, new List<int>());
+            var aimer = new Aimer(
+                () => game,
+                new(folder),
+                number =>
+                {
+                    asked.Add(number);
+                    return number == 7 ? camera : null;
+                }
+            );
+            Assert.Equal(99, Play(7)); // NOTE: the first reading has no time before it
+            Assert.Equal(0, Play(0)); // NOTE: Steam's menu is open
+            Assert.Equal(0, Play(8)); // NOTE: settings, but a game we do not know
+            Assert.Equal(100, Play(7));
+            Play(0);
+            Play(7);
+            Assert.Equal([7, 8, 7], asked); // NOTE: the menu is no reason to look for the camera again
 
-            game = 620;
-            Assert.False(aimer.TryTake("a", aiming, default));
-            Assert.False(aimer.TryTake("a", aiming, default));
-            Assert.Equal(1, tries);
+            int Play(int number)
+            {
+                (game, camera.Turns) = (number, 0);
+                for (var i = 0; i < 100; i++)
+                    aimer.Take("a", default, new(++time * 4000, new(0, 1, 0), new(0, 50 + i % 3, 0)));
+                return camera.Turns;
+            }
         }
         finally
         {
@@ -169,28 +186,63 @@ public sealed class AimerTests
         }
     }
 
-    [VirtualDevicesFact]
-    public void TheModGetsNothingWhileTheServiceAims()
+    [Fact]
+    public void ShowsTheCrosshairWhileLaraWalks()
     {
         var folder = Directory.CreateTempSubdirectory("gyro-for-ally-").FullName;
         try
         {
-            File.WriteAllText(Path.Combine(folder, "620.ini"), "[Gyro]");
-            var game = 620;
-            using var aimer = new Aimer(() => game, new(folder), () => new());
-            Assert.True(aimer.TryTake("a", default, default)); // NOTE: also when the trigger is not held
-            game = 0; // NOTE: Steam's menu is open
-            Assert.False(aimer.TryTake("a", default, default));
+            File.WriteAllText(Path.Combine(folder, "7.ini"), "[Crosshair]\nShape=Circle");
+            File.WriteAllText(Path.Combine(folder, "8.ini"), "[Crosshair]\nShape=Circle\nWhileAiming=1");
+            var camera = new CountingCamera();
+            var (game, told) = (7, new List<CrosshairShape?>());
+            var aimer = new Aimer(() => game, new(folder), _ => camera, settings => told.Add(settings?.Crosshair.Shape));
+            See(7, Cameras.View.Nothing);
+            Assert.Empty(told);
+            See(7, Cameras.View.Walking);
+            See(7, Cameras.View.Aiming);
+            See(8, Cameras.View.Aiming);
+            See(0, Cameras.View.Walking); // NOTE: Steam's menu
+            See(8, Cameras.View.Walking);
+            aimer.Rest(); // NOTE: the controls are gone
+            aimer.Rest();
+            Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
+
+            void See(int number, Cameras.View view)
+            {
+                (game, camera.View) = (number, view);
+                for (var i = 0; i < 30; i++)
+                    aimer.Take("a", default, new(++time * 4000, new(0, 1, 0), default));
+            }
         }
         finally
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    ulong time;
+
+    sealed class CountingCamera : Cameras.GameCamera
+    {
+        public int Turns { get; set; }
+
+        public override bool Turn(float right, float up)
+        {
+            Turns++;
+            return true;
+        }
+
+        public Cameras.View View { get; set; }
+
+        public override Cameras.View Watch() => View;
+
+        public override IEnumerable<string> Describe() => [];
     }
 
     [Theory]
     [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 203160", 203160)]
-    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 769", 769)]
+    [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = 769", 0)]
     [InlineData("GAMESCOPE_FOCUSED_APP:  not found.", 0)]
     [InlineData("GAMESCOPE_FOCUSED_APP(CARDINAL) = ", 0)]
     [InlineData("", 0)]
@@ -230,7 +282,7 @@ public sealed class AimerTests
     /// <summary>Counts to the left in a second at 45 to 55 degrees per second, after a rest.</summary>
     static int Second(GameSettings settings, Func<int, Pad> pad)
     {
-        var (motion, aim) = (new Motion(), new Aim());
+        var (motion, aim) = (new Motion(), new Counts(10));
         const int Resting = 3 * Rate;
         for (var i = 0; i < Resting; i++)
             Feed(motion, aim, default, settings, i, new(0, 1, 0), new(0, i % 3 * 0.03, 0));
@@ -243,7 +295,7 @@ public sealed class AimerTests
     /// <summary>Rests, then turns around an axis of the room (x right, y up) while the controller leans back.</summary>
     static (int Right, int Down) Turn(Axes axis, double degrees, double leanBack)
     {
-        var (motion, aim) = (new Motion(), new Aim());
+        var (motion, aim) = (new Motion(), new Counts(10));
         var lean = double.DegreesToRadians(leanBack);
         var moved = (Right: 0, Down: 0);
         const int Resting = 3 * Rate;
@@ -264,7 +316,7 @@ public sealed class AimerTests
         return moved;
     }
 
-    static (int Right, int Down) Feed(Motion motion, Aim aim, Pad pad, GameSettings settings, int index, Axes acceleration, Axes turning)
+    static (int Right, int Down) Feed(Motion motion, Counts aim, Pad pad, GameSettings settings, int index, Axes acceleration, Axes turning)
     {
         var seconds = motion.Take(new((ulong)(1_000_000 + index * 1_000_000L / Rate), acceleration, turning));
         return seconds > 0 ? aim.Take(motion, pad, seconds, settings) : default;

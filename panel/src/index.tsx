@@ -2,6 +2,7 @@ import { ButtonItem, DropdownItem, Field, Focusable, PanelSection, PanelSectionR
 import { callable, definePlugin, routerHook, toaster } from "@decky/api";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { setDevice, shortNames } from "./buttons";
+import { COLORS, Crosshair, Drawing, SHAPES } from "./Crosshair";
 import { CHOOSER_ROUTE, Chooser, openChooser } from "./Chooser";
 
 type Values = Record<string, string>;
@@ -19,7 +20,7 @@ const BEHAVIORS = [
 
 const NO_MOTION = "No gyro found. Set the controller type of this device to Steam Deck, and restart it.";
 
-type Page = "main" | "advanced";
+type Page = "main" | "crosshair" | "advanced";
 
 const say = (body: string) => toaster.toast({ title: "GyroForAlly", body });
 
@@ -58,6 +59,7 @@ const SubPage = ({ title, onBack, children }: { title: string; onBack: () => voi
 function Content() {
   const running = Number(Router.MainRunningApp?.appid ?? 0);
   const [games, setGames] = useState<number[] | null>(null);
+  const [supported, setSupported] = useState<number[]>([]);
   const [game, setGame] = useState(running);
   const [values, setValues] = useState<Values | null>(null);
   const [error, setError] = useState<string>();
@@ -68,11 +70,14 @@ function Content() {
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
   const list = async () => {
-    const answer = (await run([])) as Answer<{ games: number[]; device: string; hasMotion: boolean }>;
+    const answer = (await run([])) as Answer<{ games: number[]; supported: number[]; device: string; hasMotion: boolean }>;
     setHint(answer.trouble || (answer.values?.hasMotion === false ? NO_MOTION : ""));
     setDevice(answer.values?.device ?? "");
     setError(answer.error);
-    const found = answer.values?.games ?? [];
+    const known = answer.values?.supported ?? [];
+    setSupported(known);
+    // Version 1.0.0 could make a file for any game.
+    const found = (answer.values?.games ?? []).filter((g) => known.includes(g));
     setGames(found);
     if (!running && found.length) setGame((g) => g || found[0]);
   };
@@ -157,8 +162,11 @@ function Content() {
     return (
       <PanelSection>
         {picker}
-        {!choices.length && <PanelSectionRow>Start a game first.</PanelSectionRow>}
-        {game > 0 && (
+        {!choices.length && <PanelSectionRow>Start {supported.map(nameOf).join(" or ")} first.</PanelSectionRow>}
+        {game > 0 && !supported.includes(game) && (
+          <PanelSectionRow>The gyro doesn't work in this game yet. Steam's own gyro does.</PanelSectionRow>
+        )}
+        {supported.includes(game) && (
           <PanelSectionRow>
             <ButtonItem layout="below" onClick={start}>
               Use the gyro in this game
@@ -224,6 +232,38 @@ function Content() {
     setPage(next);
   };
 
+  const dropdown = (name: string, label: string, options: { data: string; label: string }[]) => (
+    <PanelSectionRow>
+      <DropdownItem label={label} rgOptions={options} selectedOption={values[name]} strDefaultLabel={values[name]} onChange={(o) => change({ [name]: o.data })} />
+    </PanelSectionRow>
+  );
+  const shape = values["Crosshair.Shape"];
+
+  if (page === "crosshair")
+    return (
+      <SubPage title="Crosshair" onBack={() => open("main")}>
+        {shape !== "None" && (
+          <PanelSectionRow>
+            <div style={{ height: 110, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(90deg, #26313a, #5d6d5a 50%, #dfe7ec)" }}>
+              <Drawing look={values} />
+            </div>
+          </PanelSectionRow>
+        )}
+        {dropdown("Crosshair.Shape", "Shape", SHAPES)}
+        {shape !== "None" && (
+          <>
+            {dropdown("Crosshair.Color", "Color", COLORS)}
+            {slider("Crosshair.Size", "Size", 2, 80, 1)}
+            {shape !== "Dot" && slider("Crosshair.Thickness", "Thickness", 1, 8, 0.5)}
+            {shape.startsWith("Cross") && slider("Crosshair.Gap", "Gap", 0, 30, 1)}
+            {slider("Crosshair.Opacity", "Opacity", 10, 100, 5, "%")}
+            {toggle("Crosshair.Outline", "Outline")}
+            {toggle("Crosshair.WhileAiming", "Show While Aiming")}
+          </>
+        )}
+      </SubPage>
+    );
+
   if (page === "advanced")
     return (
       <SubPage title="Advanced" onBack={() => open("main")}>
@@ -283,6 +323,12 @@ function Content() {
           onChange={(v) => setSpeed(v, faster)}
         />
       </PanelSectionRow>
+      <Opener
+        label="Crosshair"
+        value={SHAPES.find((s) => s.data === shape)?.label}
+        focused={lastPage === "crosshair"}
+        onOpen={() => open("crosshair")}
+      />
       <Opener label="Advanced" focused={lastPage === "advanced"} onOpen={() => open("advanced")} />
     </PanelSection>
   );
@@ -298,11 +344,15 @@ const Icon = () => (
 
 export default definePlugin(() => {
   routerHook.addRoute(CHOOSER_ROUTE, Chooser, { exact: true });
+  routerHook.addGlobalComponent("GyroForAllyCrosshair", Crosshair);
   return {
     name: "GyroForAlly",
     titleView: <div className={staticClasses.Title}>GyroForAlly</div>,
     content: <Content />,
     icon: <Icon />,
-    onDismount: () => routerHook.removeRoute(CHOOSER_ROUTE),
+    onDismount: () => {
+      routerHook.removeRoute(CHOOSER_ROUTE);
+      routerHook.removeGlobalComponent("GyroForAllyCrosshair");
+    },
   };
 });

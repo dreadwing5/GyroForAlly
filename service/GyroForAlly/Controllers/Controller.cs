@@ -8,7 +8,6 @@ abstract class Controller(string device, string name)
     /// <summary>Its file under /dev.</summary>
     public string Device { get; } = device;
     public string Name { get; } = name;
-    public byte[] Id { get; } = Dsu.IdFor(device);
 
     /// <summary>Set when a button goes down, until the server has looked.</summary>
     public bool WasPressed { get; set; }

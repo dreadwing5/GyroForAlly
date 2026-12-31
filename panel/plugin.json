@@ -5,7 +5,7 @@
   "api_version": 1,
   "publish": {
     "tags": ["gyro", "controller"],
-    "description": "Gyro aiming for shooters, with settings for each game.",
+    "description": "Gyro aiming that turns the game's own camera. Tomb Raider (2013) for now.",
     "image": ""
   }
 }
