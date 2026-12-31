@@ -21,7 +21,27 @@ The mod in the game folder is the build of 2026-11-24 17:57. Building this repo 
 - `game.sh stop`.
 - The panel as last installed (on/off switch, L4/R4 names, set by pressing a button): no reply about it is on record.
 
+## What the owner's play says
+
+Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 54 s of aiming, 54 shots. The owner's word: "too fast". The file is in `recordings/`, which stays off GitHub: the owner was told that recordings stay on their own computers.
+
+- 57 of 91 sideways aiming moves were followed by a move back, by half the way (median 54%). Up and down 66 of 120. Some of that is going to the next target, but it fits "too fast".
+- Taken at face value this asks for about two thirds of 5.8, near 4.
+- The Ally is held leaned back by 64° while aiming, so turning is split over two sensor axes. Tests must cover that, not only an upright controller.
+- Half of the aiming time the hands turn slower than about 7°/s, where tightening (3) and smoothing (6) act. Pulling the right trigger moves the aim by about 0.7° of hand turn.
+- The right stick helps in 6 of 26 aims, 6% of the time.
+- The sensors at rest: noise 0.03 to 0.05°/s, bias about 0.01°/s.
+
 ## Next
+
+The owner wants the gyro in other first and third person shooters, and a test suite for it:
+
+- **Maths, no hardware:** direction, 1:1 scale, no drift, a steady aim, nothing lost in slow turns, at any tilt. Replay `recordings/` as well.
+- **Whole chain, no game:** a virtual controller in, mouse movement out, and how long it takes.
+- **In each game:** the camera turns the right way and as far as it should, and stops when the trigger is released. Offline only, because of anti-cheat. First Portal 2, Borderlands 2 and Left 4 Dead 2, which are installed.
+- **Feel:** a short list for the owner, with a recording next to it.
+
+The open question that decides the design: does a virtual mouse on the Linux side (`linux-gyro drive`, `mouse 300 0 0.4`) turn the camera while the owner aims? If it does, one Linux program with a profile for each game is enough and no game needs a mod. Compare with Steam Input's own gyro to mouse before building more.
 
 1. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10, and the owner's sensitivity is 5.8 while the panel's slider ends at 6. A turn meant to be 29° moved the camera only about half as far, estimated from screenshots. Measure it with a full circle while the owner holds the left trigger, then change both numbers so that it feels the same. Ask before saving them.
 2. **Decide about other games.** The owner asked "why can't we make the plugin generic so that it will work with other games?". The answer is lost. The motion service, the gyro maths and the panel hardly depend on the game; the loader's DLL name, the output scale, the app id and the names do.

@@ -8,7 +8,7 @@ DIR="${ALLY_DIR:-development/TR2013Gyro}"  # relative to the home folder there
 SSH=(ssh -o ConnectTimeout=10 -o ConnectionAttempts=3 -o ServerAliveInterval=5)
 SYNC=(rsync -e "${SSH[*]}" --itemize-changes
       --exclude .git --exclude /build --exclude /deps --exclude node_modules --exclude __pycache__
-      --exclude bin --exclude obj)
+      --exclude bin --exclude obj --exclude /recordings)
 
 # The Ally's Wi-Fi dozes, and the first connection then fails with "No route to host".
 wake() {

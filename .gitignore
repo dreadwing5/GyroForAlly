@@ -3,3 +3,4 @@ deps/
 __pycache__/
 bin/
 obj/
+/recordings/

@@ -74,6 +74,10 @@ Steam Input is on for both controllers.
 - With a controller in use, Tomb Raider takes mouse movement only while Lara really aims. Without that nothing moves, neither from the mod nor from another mouse, although the log says `active=1`. So another gyro button, or always on, does not help for looking around.
 - `linux-gyro fake` holds the trigger for the mod only. To see the camera move, the owner must hold the real left trigger during the fake turn, about 4 s for each.
 
+**Pressing buttons from software**
+- Do not use InputPlumber's `SendEvent`. In 0.81.0 it panics ("Cannot block the current thread from within a runtime") and the call times out. The controls survived it.
+- `/dev/uinput` and `/dev/uhid` can be written without root, so virtual mice and controllers are possible.
+
 **Gaming Mode**
 - `focus=1` in the mod's log does not mean that Tomb Raider is in front. With another game in front and Tomb Raider behind it, the log still said so. Take a screenshot before a test.
 
