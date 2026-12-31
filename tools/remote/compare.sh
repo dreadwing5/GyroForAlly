@@ -6,7 +6,8 @@ THEIRS="${GAME:-$HOME/.local/share/Steam/steamapps/common/Tomb Raider}/Gyro4All/
 OURS="${XDG_CONFIG_HOME:-$HOME/.config}/linux-gyro/games/203160.ini"
 SPEED="$THEIRS.speed"  # what Gyro4All was set to before it was paused
 
-speed() { sed -i -E "s/^(context\.1\.sensitivity_x=)[0-9.]+/\1$1/; s/^(context\.1\.sensitivity_y=)[0-9.]+/\1$2/" "$THEIRS"; }
+# GyroLib writes the speed for fast turns down with the other one, so a pause would leave it at 0.
+speed() { sed -i -E "s/^(context\.1\.(sensitivity|gyro\.fast_sensitivity)_x=)[0-9.]+/\1$1/; s/^(context\.1\.(sensitivity|gyro\.fast_sensitivity)_y=)[0-9.]+/\1$2/" "$THEIRS"; }
 # Even at speed 0 Gyro4All throws away all mouse movement, and with it ours, when the controls go through Steam Input: 1 blocks, 0 lets it pass.
 mouse() { sed -i -E "s/^(context\.1\.input\.steam_mouse=).*/\1$1/" "$THEIRS"; }
 now() { sed -nE "s/^context\.1\.sensitivity_$1=([0-9.]+).*/\1/p" "$THEIRS"; }
