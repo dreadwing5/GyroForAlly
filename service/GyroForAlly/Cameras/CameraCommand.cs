@@ -21,7 +21,7 @@ static class CameraCommand
             default:
                 throw new FormatException($"unknown option {rest[0]}");
         }
-        var last = "";
+        string? last = null;
         do
         {
             var now = string.Join(" | ", camera.Describe());
