@@ -14,7 +14,7 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 
 ## The tests
 
-`dotnet test GyroForAlly.Tests` in `service/`, 56 tests, 7 s, all passed on 2026-12-31:
+`dotnet test GyroForAlly.Tests` in `service/`, 71 tests, 7 s, all passed on 2026-12-31:
 
 - **Like the first version:** the same motion through the C++ of the old mod and through the service gives the same camera speed and the same mouse movement, for made-up motion and for all 362,000 readings of the owner's play. One difference is meant: when a sensor sends only zeros, the mod goes on turning and the service does not.
 - **Aiming:** a turn of 30° moves the mouse as far as it should, leaned back by 0, 30, 64, 90 and -20°. A steady hand stays still for a minute, with a sensor that has a bias of 0.9°/s.
@@ -28,6 +28,7 @@ On the Ally, next to the running service and with aiming off, the new one saw To
 
 - The C# service with a real 8BitDo: its buttons, and switching its motion sensor on again. Checked so far against recorded output of the Python one, and with a virtual sensor.
 - `game.sh stop`.
+- The Decky panel on the Ally, and in a game: slowing down while shooting, the dead zone and the pause button. Tests cover the last three, and the panel's Python was tried on the PC with a stand-in for Decky.
 
 ## What the owner's play says
 

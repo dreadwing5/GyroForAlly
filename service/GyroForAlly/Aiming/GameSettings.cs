@@ -61,9 +61,18 @@ sealed record GameSettings
     /// <summary>In seconds.</summary>
     public float SmoothingTime { get; init; } = 0.125f;
 
+    /// <summary>Slower than this, in degrees per second, is not movement at all.</summary>
+    public float SpeedDeadzone { get; init; }
+
+    /// <summary>How much slower the gyro gets while the right trigger moves, in percent, so that a shot does not pull the aim away.</summary>
+    public float TriggerDamping { get; init; }
+
     public GyroMode Mode { get; init; } = GyroMode.WhileHeld;
     public Buttons Button { get; init; } = Buttons.LeftTrigger;
     public bool AimOnly { get; init; }
+
+    /// <summary>The gyro rests while one of these is held, whatever the mode, to move the hands back.</summary>
+    public Buttons PauseButton { get; init; }
     public float MouseCountsPerDegree { get; init; } = 10;
 
     /// <summary>Throws a <see cref="FormatException"/> that says what is wrong.</summary>
@@ -86,9 +95,12 @@ sealed record GameSettings
             TighteningThreshold = Number("Gyro.TighteningThreshold", usual.TighteningThreshold),
             SmoothingThreshold = Number("Gyro.SmoothingThreshold", usual.SmoothingThreshold),
             SmoothingTime = Number("Gyro.SmoothingTime", usual.SmoothingTime),
+            SpeedDeadzone = Number("Gyro.SpeedDeadzone", usual.SpeedDeadzone),
+            TriggerDamping = Number("Gyro.TriggerDamping", usual.TriggerDamping),
             Mode = ModeNamed(values.GetValueOrDefault("Button.Mode", nameof(GyroMode.WhileHeld))),
             Button = ButtonsNamed(values.GetValueOrDefault("Button.Button", "lefttrigger")),
             AimOnly = Number("Button.AimOnly", 0) != 0,
+            PauseButton = ButtonsNamed(values.GetValueOrDefault("Button.PauseButton", "")),
             MouseCountsPerDegree = Number("Output.MouseCountsPerDegree", usual.MouseCountsPerDegree),
         };
         if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
@@ -104,6 +116,38 @@ sealed record GameSettings
                 : throw new FormatException($"{name.Split('.')[1]} is not a number: {word}");
         }
     }
+
+    /// <summary>Everything that can stand in a file, as "Section.Name" and value.</summary>
+    public IEnumerable<KeyValuePair<string, string>> All() =>
+        [
+            new("Gyro.Enabled", Word(Enabled)),
+            new("Gyro.Sensitivity", Word(Sensitivity)),
+            new("Gyro.VerticalScale", Word(VerticalScale)),
+            new("Gyro.InvertX", Word(InvertX)),
+            new("Gyro.InvertY", Word(InvertY)),
+            new("Gyro.YawRelaxFactor", Word(YawRelaxFactor)),
+            new("Gyro.AccelSensitivity", Word(AccelSensitivity)),
+            new("Gyro.AccelLowSpeed", Word(AccelLowSpeed)),
+            new("Gyro.AccelHighSpeed", Word(AccelHighSpeed)),
+            new("Gyro.TighteningThreshold", Word(TighteningThreshold)),
+            new("Gyro.SmoothingThreshold", Word(SmoothingThreshold)),
+            new("Gyro.SmoothingTime", Word(SmoothingTime)),
+            new("Gyro.SpeedDeadzone", Word(SpeedDeadzone)),
+            new("Gyro.TriggerDamping", Word(TriggerDamping)),
+            new("Button.Mode", Mode.ToString()),
+            new("Button.Button", Word(Button)),
+            new("Button.AimOnly", Word(AimOnly)),
+            new("Button.PauseButton", Word(PauseButton)),
+            new("Output.MouseCountsPerDegree", Word(MouseCountsPerDegree)),
+        ];
+
+    static string Word(bool value) => value ? "1" : "0";
+
+    static string Word(float value) => value.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A button with two names gets the first.</summary>
+    static string Word(Buttons buttons) =>
+        string.Join(',', buttonNames.Where(entry => buttons.HasFlag(entry.Value)).DistinctBy(entry => entry.Value).Select(entry => entry.Key));
 
     static GyroMode ModeNamed(string name) =>
         Enum.TryParse<GyroMode>(name, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : throw new FormatException($"unknown Mode: {name}");

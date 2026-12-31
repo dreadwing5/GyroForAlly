@@ -11,6 +11,10 @@ const string Usage = """
                     [--no-hold]            do not hold the left trigger, so that the gyro stays off
                     [--wait N]             seconds to wait for the mod (5)
                     [--port N]             another port leaves the service alone
+    gyro-for-ally settings                    list the games that have settings, as JSON
+    gyro-for-ally settings <game>             its settings, as JSON
+                    [--new]                make the file first, if there is none
+                    [Gyro.InvertY=1 ...]   change these; the game takes them at once
     gyro-for-ally record <file>               write down what the controller sends until stopped
     gyro-for-ally drive                       do what stdin says, line by line:
                                            turn <right> <up> <seconds>, mouse <right> <down> <seconds>,
@@ -39,6 +43,9 @@ try
             return 0;
         case ["fake", .. var rest]:
             return Fake(new Options(rest));
+        case ["settings", .. var rest]:
+            SettingsCommand.Run(rest, Games.UsualFolder, Console.Out);
+            return 0;
         case ["record", var path]:
             return Recorder.Run(path, stop.Token);
         case ["drive"]:

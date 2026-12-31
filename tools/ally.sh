@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Work on the Ally from this PC.
-# Usage: ally.sh diff | push | service | run <command...>
+# Usage: ally.sh diff | push | service | panel | run <command...>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HOST="${ALLY_HOST:-ally}"
@@ -34,6 +34,11 @@ service)  # builds the motion service here, then swaps it in and restarts it the
     rsync -e "${SSH[*]}" -t tools/gyro-for-ally.service "$HOST:.config/systemd/user/"
     "${SSH[@]}" "$HOST" 'systemctl --user daemon-reload && systemctl --user enable -q gyro-for-ally &&
         systemctl --user restart gyro-for-ally && sleep 1 && systemctl --user is-active gyro-for-ally' </dev/null ;;
+panel)  # builds the Decky panel here and installs it there; asks for the password of the Ally
+    (cd panel && pnpm install --frozen-lockfile --ignore-scripts --silent && pnpm run build)
+    wake
+    rsync -e "${SSH[*]}" -tR panel/./{main.py,plugin.json,package.json,dist/index.js,install.sh} "$HOST:.local/share/gyro-for-ally/panel/"
+    "${SSH[@]}" -t "$HOST" '~/.local/share/gyro-for-ally/panel/install.sh' ;;
 run) shift; [ $# -gt 0 ] || { echo "run what?" >&2; exit 2; }
     wake; "${SSH[@]}" "$HOST" "cd '$DIR' && $*" ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;

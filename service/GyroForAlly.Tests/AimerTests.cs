@@ -196,6 +196,50 @@ public sealed class AimerTests
     [InlineData("", 0)]
     public void SeesTheGameInFront(string line, int expected) => Assert.Equal(expected, GameInFront.Read(line));
 
+    [Fact]
+    public void ThePauseButtonWinsInEveryMode()
+    {
+        foreach (var mode in Enum.GetValues<GyroMode>())
+        {
+            var settings = usual with { Mode = mode, Button = Buttons.LeftTrigger, PauseButton = Buttons.RightBack };
+            var pad = mode is GyroMode.OffWhileHeld or GyroMode.Toggle ? default : aiming;
+            Assert.NotEqual(0, Second(settings, _ => pad));
+            Assert.Equal(0, Second(settings, _ => pad with { Buttons = pad.Buttons | Buttons.RightBack }));
+        }
+    }
+
+    [Fact]
+    public void ATriggerThatMovesSlowsTheGyro()
+    {
+        var damped = usual with { TriggerDamping = 100 };
+        var free = Second(usual, _ => aiming);
+        Assert.Equal(0, Second(damped, i => aiming with { RightTrigger = (byte)(i * 5 % 256) }), 2.0);
+        Assert.Equal(free / 2.0, Second(damped with { TriggerDamping = 50 }, i => aiming with { RightTrigger = (byte)(i * 5 % 256) }), 2.0);
+        // NOTE: held for a whole second, only the pull itself counts: about half of 0.15 s.
+        Assert.Equal(free * 0.925, Second(damped, _ => aiming with { RightTrigger = 255 }), 5.0);
+        Assert.Equal(free, Second(damped, i => aiming with { RightTrigger = (byte)(i % 3) }));
+    }
+
+    [Fact]
+    public void TheDeadzoneStopsOnlySlowMovement()
+    {
+        Assert.Equal(0, Second(usual with { SpeedDeadzone = 60 }, _ => aiming));
+        Assert.Equal(Second(usual, _ => aiming), Second(usual with { SpeedDeadzone = 40 }, _ => aiming));
+    }
+
+    /// <summary>Counts to the left in a second at 45 to 55 degrees per second, after a rest.</summary>
+    static int Second(GameSettings settings, Func<int, Pad> pad)
+    {
+        var (motion, aim) = (new Motion(), new Aim());
+        const int Resting = 3 * Rate;
+        for (var i = 0; i < Resting; i++)
+            Feed(motion, aim, default, settings, i, new(0, 1, 0), new(0, i % 3 * 0.03, 0));
+        var sum = 0;
+        for (var i = 0; i < Rate; i++)
+            sum -= Feed(motion, aim, pad(i), settings, Resting + i, new(0, 1, 0), new(0, 45 + i % 11, 0)).Right;
+        return sum;
+    }
+
     /// <summary>Rests, then turns around an axis of the room (x right, y up) while the controller leans back.</summary>
     static (int Right, int Down) Turn(Axes axis, double degrees, double leanBack)
     {

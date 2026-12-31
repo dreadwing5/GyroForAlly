@@ -14,6 +14,7 @@ Gyro aiming for shooters on Linux: a service that reads the gyro and moves a vir
 | `tools/ally.sh diff` | lists files that differ (`*deleting` = only on the Ally) |
 | `tools/ally.sh push` | copies changes over; files that are newer on the Ally are kept, nothing is deleted |
 | `tools/ally.sh service` | builds the motion service here, installs it there and restarts it |
+| `tools/ally.sh panel` | builds the Decky panel here and installs it there; the owner must run it, with the game closed, because it asks for the Ally's password |
 | `tools/ally.sh run <command>` | runs a command in the project folder there |
 
 Run `diff` before `push`, in case something was changed on the Ally.
@@ -23,7 +24,7 @@ Run `diff` before `push`, in case something was changed on the Ally.
 
 ## Rules
 
-- The owner does not like Python. All code is C# (.NET 10, Native AOT), in `service/`.
+- The owner does not like Python. All code is C# (.NET 10, Native AOT), in `service/`. Decky wants `panel/main.py`; it only passes words on to `gyro-for-ally settings`, so keep it that small.
 - The owner is playing on that machine. Never stop the game without asking: `game.sh stop` loses everything since the last checkpoint.
 - Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. Tests in a game use `gyro-for-ally drive --while-held`, and are started only after the owner has said, just then, that they are ready.
 - The files in `~/.config/gyro-for-ally/games` on the Ally hold the owner's own tuning. Show new values before saving over them.

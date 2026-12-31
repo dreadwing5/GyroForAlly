@@ -1,0 +1,22 @@
+{
+  "name": "gyro-for-ally",
+  "version": "1.0.0",
+  "description": "Gyro settings of GyroForAlly in the Quick Access menu",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && rollup -c"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@decky/rollup": "^1.0.1",
+    "@decky/ui": "^4.7.2",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "rollup": "^4.22.5",
+    "typescript": "^5.6.2"
+  },
+  "dependencies": {
+    "@decky/api": "^1.1.2",
+    "tslib": "^2.7.0"
+  }
+}

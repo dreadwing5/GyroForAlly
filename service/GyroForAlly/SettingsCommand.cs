@@ -1,0 +1,77 @@
+using System.Globalization;
+using System.Text.Json;
+using GyroForAlly.Aiming;
+
+namespace GyroForAlly;
+
+/// <summary>Reads and changes the settings files for the panel, which only passes words on.</summary>
+static class SettingsCommand
+{
+    /// <summary>Throws a <see cref="FormatException"/> that says what is wrong. The file is then as it was.</summary>
+    public static void Run(string[] words, string folder, TextWriter output)
+    {
+        if (words is not [var game, .. var changes])
+        {
+            Print(output, json => List(json, folder));
+            return;
+        }
+        if (!int.TryParse(game, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number == 0)
+            throw new FormatException($"not a game's number: {game}");
+
+        var path = Path.Combine(folder, $"{number}.ini");
+        var isNew = changes.Contains("--new") && !File.Exists(path);
+        if (!isNew && !File.Exists(path))
+            throw new FormatException($"no settings for game {number}");
+        var before = isNew ? "" : File.ReadAllText(path);
+        var usual = new GameSettings().All().ToList();
+        var after = isNew ? usual.Aggregate("", (text, entry) => SettingsFile.With(text, entry.Key, entry.Value)) : before;
+        foreach (var change in changes.Where(word => word != "--new"))
+        {
+            if (change.Split('=', 2) is not [var name, var value] || !usual.Exists(entry => entry.Key == name))
+                throw new FormatException($"not a setting: {change}");
+            if (value.Any(char.IsControl))
+                throw new FormatException($"{name} must be one line");
+            after = SettingsFile.With(after, name, value);
+        }
+
+        var settings = GameSettings.Parse(after);
+        if (after != before)
+            Save(path, after);
+        Print(output, json =>
+        {
+            foreach (var (name, value) in settings.All())
+                json.WriteString(name, value);
+        });
+    }
+
+    static void List(Utf8JsonWriter json, string folder)
+    {
+        json.WriteStartArray("games");
+        if (Directory.Exists(folder))
+            foreach (var path in Directory.EnumerateFiles(folder, "*.ini").Order(StringComparer.Ordinal))
+                if (int.TryParse(Path.GetFileNameWithoutExtension(path), NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+                    json.WriteNumberValue(number);
+        json.WriteEndArray();
+    }
+
+    /// <summary>The service may read at any time, so the file is swapped in whole.</summary>
+    static void Save(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var next = $"{path}.{Environment.ProcessId}.new";
+        File.WriteAllText(next, text);
+        File.Move(next, path, overwrite: true);
+    }
+
+    static void Print(TextWriter output, Action<Utf8JsonWriter> write)
+    {
+        using var memory = new MemoryStream();
+        using (var json = new Utf8JsonWriter(memory))
+        {
+            json.WriteStartObject();
+            write(json);
+            json.WriteEndObject();
+        }
+        output.WriteLine(System.Text.Encoding.UTF8.GetString(memory.ToArray()));
+    }
+}

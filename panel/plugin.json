@@ -1,0 +1,11 @@
+{
+  "name": "GyroForAlly",
+  "author": "dreadwing5",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["gyro", "controller"],
+    "description": "Gyro aiming settings for each game.",
+    "image": ""
+  }
+}

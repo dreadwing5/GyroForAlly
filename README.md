@@ -4,6 +4,7 @@ Gyro aiming for shooters on Linux, made on a ROG Ally with Bazzite. Hold the lef
 
 - **Service** (`service/`): a small native C# program that reads the controller's gyro and moves a virtual mouse. Nothing is loaded into the game. It can also fake a turn for tests.
 - **Games** (`games/`): one settings file for each game.
+- **Panel** (`panel/`): a plugin for [Decky Loader](https://decky.xyz) that changes these settings in the Quick Access menu, while the game runs.
 - **Test helpers** (`tools/remote/`): start the game and take a screenshot.
 
 It is early: so far it is tried on one ROG Ally, in Gaming Mode, in Tomb Raider. Use it in single-player games only, because anti-cheat may take a virtual mouse for cheating.

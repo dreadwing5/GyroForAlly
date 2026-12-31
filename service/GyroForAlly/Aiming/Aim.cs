@@ -6,11 +6,15 @@ namespace GyroForAlly.Aiming;
 sealed class Aim
 {
     const byte TriggerPulled = 128;
+    const int TriggerJitter = 3;
+    const float DampingFades = 0.15f;
 
     Vector2 smooth;
     Vector2 rest;
     bool isToggledOn = true;
     bool wasHeld;
+    int trigger;
+    float damping;
 
     /// <summary>Mouse counts to the right and down.</summary>
     public (int Right, int Down) Take(Motion motion, Pad pad, float seconds, GameSettings settings)
@@ -20,7 +24,7 @@ sealed class Aim
             turning.X = -turning.X;
         if (settings.InvertY)
             turning.Y = -turning.Y;
-        var camera = Camera(turning, seconds, settings);
+        var camera = Camera(turning, seconds, settings) * (1 - Damping(pad, seconds) * Math.Clamp(settings.TriggerDamping / 100, 0, 1));
         if (!IsOn(pad, settings))
         {
             smooth = rest = default;
@@ -37,6 +41,8 @@ sealed class Aim
     internal Vector2 Camera(Vector2 turning, float seconds, GameSettings settings)
     {
         var speed = turning.Length();
+        if (speed <= settings.SpeedDeadzone)
+            (turning, speed) = (default, 0);
         if (settings.TighteningThreshold > 0 && speed < settings.TighteningThreshold)
         {
             var share = speed / settings.TighteningThreshold;
@@ -58,12 +64,23 @@ sealed class Aim
         return new(turning.X * sensitivity, turning.Y * sensitivity * settings.VerticalScale);
     }
 
+    /// <summary>1 while the right trigger moves, then back to 0. A trigger that is held still does not count, so aiming in long bursts keeps its speed.</summary>
+    float Damping(Pad pad, float seconds)
+    {
+        damping = Math.Max(0, damping - seconds / DampingFades);
+        if (Math.Abs(pad.RightTrigger - trigger) > TriggerJitter)
+            (trigger, damping) = (pad.RightTrigger, 1);
+        return damping;
+    }
+
     bool IsOn(Pad pad, GameSettings settings)
     {
         var isHeld = IsHeld(pad, settings.Button);
         if (isHeld && !wasHeld)
             isToggledOn = !isToggledOn;
         wasHeld = isHeld;
+        if (IsHeld(pad, settings.PauseButton))
+            return false;
         if (settings.AimOnly && !IsHeld(pad, Buttons.LeftTrigger))
             return false;
         return settings.Mode switch

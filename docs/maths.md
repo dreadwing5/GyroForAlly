@@ -58,6 +58,8 @@ In Valve's games $`C = 1 / (0.022\cdot \mathrm{sensitivity})`$, which is 15.15 a
 
 The code is in [`service/GyroForAlly/Aiming`](../service/GyroForAlly/Aiming): `Stillness.cs` (1), `Motion.cs` (2, 3) and `Aim.cs` (4 to 7). The tests compare it with the C++ of the first version, reading by reading.
 
+Three more things are off until they are switched on: a dead zone before step 4, a gyro that slows down by $`p`$ percent while the right trigger moves, so that a shot does not pull the aim away, and a button that pauses it.
+
 ## Read more
 
 | | |

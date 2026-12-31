@@ -16,6 +16,8 @@ The gyro and the buttons take different ways. Steam gives the game an ordinary X
 
 It serves whichever controller last had a button pressed. For a game that has a file in `~/.config/gyro-for-ally/games` it works out the aiming (`service/GyroForAlly/Aiming`), moves a virtual mouse, and sends the motion to nobody. So no turn counts twice if something in the game listens to DSU as well. Which game is in front comes from `xprop -spy GAMESCOPE_FOCUSED_APP`, so this works in Gaming Mode only. While Steam's menu is open, that should be Steam and the gyro should rest; not checked yet. The back buttons travel in the byte that DSU uses for the touchpad (0x02 left, 0x04 right), which is our own addition.
 
+**Panel.** `panel/` is a Decky plugin. Its page (`src/index.tsx`) shows the settings of the game that runs, or of one picked from a list. `main.py` hands every change to `gyro-for-ally settings <game> Gyro.Sensitivity=3 ...`, which checks the whole file and swaps it in, with its comments. The service sees the new file within half a second. Speed and acceleration are saved together, because the file wants both in degrees.
+
 **Test helpers.** `tools/remote/` starts the game and takes screenshots, on the desktop and in Gaming Mode. `gyro-for-ally fake` stops the service, takes its place, sends a turn and starts it again, also when it is interrupted.
 
 ## On the Ally, outside this repo

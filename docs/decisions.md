@@ -12,6 +12,16 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Revisit when** it supports other handhelds, or ASUS minds.
 
+## 2026-12-31: A new panel, and three ideas from Gyro4All
+
+**Decision.** The Decky panel is back, for every game that has a settings file, and it can make one for the game that runs. The service can now slow down while the right trigger moves, ignore very slow movement, and pause while a button is held. All three are off at first.
+
+**Why.** The owner asked for the panel and for "few options" from Gyro4All. These three need nothing from inside the game. Only the ideas are taken, no code: Gyro4All is GPL, this project MIT. Not taken: flick stick and zoom compensation, which need the game's own camera.
+
+**Trade-off.** Decky wants TypeScript and a Python file. The Python only starts `gyro-for-ally settings`, where the reading, checking and saving is done and tested. The panel has no way to press a button to choose it.
+
+**Revisit when** Decky changes its interface.
+
 ## 2026-12-31: Nothing goes into the game
 
 **Decision.** The gyro stays outside: a service and a virtual mouse, made to work well on the Ally. No mod and no camera hook, also not somebody else's.
@@ -30,7 +40,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** Settings are changed in a text file until there is a new panel. The camera hook that the mod had a place for would start from nothing. Its last version is in commit 6485b48. Two pieces of its maths stay in `service/GyroForAlly.Tests/Golden/mod.inc`, because the tests compare with them.
 
-**Revisit when** the owner wants a panel for the service.
+The panel for the service came later on the same day, see above.
 
 ## 2026-12-31: Our own gyro, although Steam has one
 
