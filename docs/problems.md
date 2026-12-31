@@ -89,7 +89,7 @@ Do not use it to press buttons. In 0.81.0 it panics ("Cannot block the current t
 - **An axis that stands still is taken for zero:** the kernel tells only what changes. Ask for the values once when opening a sensor.
 - **Drift differs between controllers:** calibration is kept for each, by its id.
 
-## 8BitDo Ultimate 2
+## 8BitDo Ultimate 2 (branch `feature/8bitdo`)
 
 - **No motion through the 2.4G dongle.** It needs Bluetooth and Switch mode.
 - **Motion stops when Steam and the kernel both talk to it:** it falls into its basic report mode (0x3F). The service notices after 1 s and switches the sensor on again.

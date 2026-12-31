@@ -60,6 +60,16 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void StartsWithWhatIsKnownToBeGood()
+    {
+        var known = Directory.CreateDirectory(Path.Combine(folder, "known")).FullName;
+        File.WriteAllText(Path.Combine(known, "7.ini"), "; tried\n[Gyro]\nSensitivity=3.52\n");
+        using var output = new StringWriter();
+        SettingsCommand.Run(["7", "--new", "Gyro.InvertY=1"], folder, output, known);
+        Assert.Equal("; tried\n[Gyro]\nSensitivity=3.52\nInvertY=1\n", File.ReadAllText(FileOf(7)));
+    }
+
+    [Fact]
     public void WritesEverySettingItReads()
     {
         var settings = new GameSettings

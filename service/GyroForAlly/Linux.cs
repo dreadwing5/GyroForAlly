@@ -11,6 +11,7 @@ static unsafe partial class Linux
     const int NonBlocking = 0x800;
     const int CloseOnExec = 0x80000;
     const int NotPermitted = 1;
+    const int Terminate = 15;
     const int Interrupted = 4;
     const int TryAgain = 11;
     const int NoAccess = 13;
@@ -22,8 +23,6 @@ static unsafe partial class Linux
         public short Wanted;
         public short Happened;
     }
-
-    public static uint UserId => geteuid();
 
     public static int OpenToRead(string path) => Open(path, NonBlocking);
 
@@ -47,6 +46,9 @@ static unsafe partial class Linux
             if (write(handle, start, (nuint)data.Length) != data.Length)
                 throw Error("write");
     }
+
+    /// <summary>Asks a program to stop.</summary>
+    public static void End(int process) => _ = kill(process, Terminate);
 
     public static void Close(int handle) => _ = close(handle);
 
@@ -98,7 +100,7 @@ static unsafe partial class Linux
     private static partial nint write(int handle, byte* buffer, nuint count);
 
     [LibraryImport("libc")]
-    private static partial uint geteuid();
+    private static partial int kill(int process, int signal);
 
     [LibraryImport("libc")]
     private static partial int close(int handle);

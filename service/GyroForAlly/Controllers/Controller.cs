@@ -28,8 +28,6 @@ abstract class Controller(string device, string name)
     /// <summary>Takes in what waits on one of the handles. Throws an <see cref="IOException"/> when the controller is gone.</summary>
     public abstract void Read(int handle, List<Sample> samples);
 
-    public virtual void KeepAwake() { }
-
     public void Close()
     {
         foreach (var handle in Handles)

@@ -1,11 +1,11 @@
-using System.Globalization;
-
 namespace GyroForAlly.Controllers;
 
 /// <summary>Looks for controllers with motion sensors that are not known yet.</summary>
-sealed class Finder
+/// <param name="list">Where the kernel lists the devices.</param>
+/// <param name="devices">Where they can be opened.</param>
+sealed class Finder(string list = Finder.UsualList, string devices = "/dev")
 {
-    const int AccelerometerProperty = 6;
+    const string UsualList = "/sys/class/hidraw";
     const string SteamVendor = "000028DE";
 
     const string InputPlumbersDeck = "000012FD";
@@ -16,33 +16,31 @@ sealed class Finder
 
     public IEnumerable<Controller> FindNew(IReadOnlyDictionary<string, Controller> known)
     {
-        foreach (var folder in Folders("/sys/class/input", "event*"))
+        foreach (var folder in Folders(list))
         {
-            var device = "/dev/input/" + Path.GetFileName(folder);
-            if (!known.ContainsKey(device) && Open(device, () => OpenSensor(folder, device)) is { } found)
-                yield return found;
-        }
-        foreach (var folder in Folders("/sys/class/hidraw", "hidraw*"))
-        {
-            var device = "/dev/" + Path.GetFileName(folder);
+            var device = Path.Combine(devices, Path.GetFileName(folder));
             if (!known.ContainsKey(device) && Open(device, () => OpenDeck(folder, device)) is { } found)
                 yield return found;
         }
     }
 
-    static SensorController? OpenSensor(string folder, string device)
+    /// <summary>True when there is something to read motion from. Opens nothing.</summary>
+    public static bool HasDeck()
     {
-        // NOTE: the last word holds the lowest 64 properties.
-        var properties = Hex(Text(folder, "device/properties").Split(' ')[^1]);
-        if ((properties & (1UL << AccelerometerProperty)) == 0)
-            return null;
-        return new(device, Text(folder, "device/name"), (int)Hex(Text(folder, "device/id/vendor")), folder);
+        try
+        {
+            return Folders(UsualList).Any(folder => DeckProduct(Lines(folder)) is not null);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     static DeckController? OpenDeck(string folder, string device)
     {
-        var lines = Text(folder, "device/uevent").Split('\n');
-        if (Value(lines, "HID_ID=")?.Split(':') is not [_, SteamVendor, var product] || !deckProducts.Contains(product))
+        var lines = Lines(folder);
+        if (DeckProduct(lines) is not { } product)
             return null;
         var found = new DeckController(device, Value(lines, "HID_NAME=") ?? "Steam Deck", product == InputPlumbersDeck);
         Log.Say($"found {found.Name}: Steam Deck reports on {device}");
@@ -58,7 +56,7 @@ sealed class Finder
         catch (UnauthorizedAccessException e)
         {
             if (complained.Add(device))
-                Log.Say($"{e.Message}; run tools/install-linux-helper.sh once");
+                Log.Say(e.Message);
         }
         catch (IOException)
         {
@@ -67,11 +65,13 @@ sealed class Finder
         return null;
     }
 
+    static string? DeckProduct(string[] lines) =>
+        Value(lines, "HID_ID=")?.Split(':') is [_, SteamVendor, var product] && deckProducts.Contains(product) ? product : null;
+
+    static string[] Lines(string folder) => File.ReadAllLines(Path.Combine(folder, "device/uevent"));
+
     static string? Value(string[] lines, string key) => lines.FirstOrDefault(l => l.StartsWith(key, StringComparison.Ordinal))?[key.Length..].Trim();
 
-    static string Text(string folder, string file) => File.ReadAllText(Path.Combine(folder, file)).Trim();
-
-    static ulong Hex(string text) => ulong.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var value) ? value : 0;
-
-    static IEnumerable<string> Folders(string parent, string pattern) => Directory.GetDirectories(parent, pattern).Order(StringComparer.Ordinal);
+    static IEnumerable<string> Folders(string parent) =>
+        Directory.Exists(parent) ? Directory.GetDirectories(parent, "hidraw*").Order(StringComparer.Ordinal) : [];
 }

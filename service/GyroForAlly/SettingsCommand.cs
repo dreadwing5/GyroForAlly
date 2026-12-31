@@ -1,16 +1,20 @@
 using System.Globalization;
 using System.Text.Json;
 using GyroForAlly.Aiming;
+using GyroForAlly.Controllers;
 
 namespace GyroForAlly;
 
 /// <summary>Reads and changes the settings files for the panel, which only passes words on.</summary>
 static class SettingsCommand
 {
+    /// <summary>In the plugin: what is known to be good for a game, to start with.</summary>
+    public static string KnownGames => Path.Combine(AppContext.BaseDirectory, "..", "games");
+
     const string Board = "/sys/class/dmi/id/board_name";
 
     /// <summary>Throws a <see cref="FormatException"/> that says what is wrong. The file is then as it was.</summary>
-    public static void Run(string[] words, string folder, TextWriter output)
+    public static void Run(string[] words, string folder, TextWriter output, string? knownGames = null)
     {
         if (words is not [var game, .. var changes])
         {
@@ -26,7 +30,7 @@ static class SettingsCommand
             throw new FormatException($"no settings for game {number}");
         var before = isNew ? "" : File.ReadAllText(path);
         var usual = new GameSettings().All().ToList();
-        var after = isNew ? usual.Aggregate("", (text, entry) => SettingsFile.With(text, entry.Key, entry.Value)) : before;
+        var after = isNew ? Start(Path.Combine(knownGames ?? KnownGames, $"{number}.ini"), usual) : before;
         foreach (var change in changes.Where(word => word != "--new"))
         {
             if (change.Split('=', 2) is not [var name, var value] || !usual.Exists(entry => entry.Key == name))
@@ -46,6 +50,9 @@ static class SettingsCommand
         });
     }
 
+    static string Start(string known, IEnumerable<KeyValuePair<string, string>> usual) =>
+        File.Exists(known) ? File.ReadAllText(known) : usual.Aggregate("", (text, entry) => SettingsFile.With(text, entry.Key, entry.Value));
+
     static void List(Utf8JsonWriter json, string folder)
     {
         json.WriteStartArray("games");
@@ -56,6 +63,7 @@ static class SettingsCommand
         json.WriteEndArray();
         // The panel shows a picture of the device.
         json.WriteString("device", File.Exists(Board) ? File.ReadAllText(Board).Trim() : "");
+        json.WriteBoolean("hasMotion", Finder.HasDeck());
     }
 
     /// <summary>The service may read at any time, so the file is swapped in whole.</summary>

@@ -5,7 +5,7 @@ import { setDevice, shortNames } from "./buttons";
 import { CHOOSER_ROUTE, Chooser, openChooser } from "./Chooser";
 
 type Values = Record<string, string>;
-type Answer<T> = { values?: T; error?: string };
+type Answer<T> = { values?: T; error?: string; trouble?: string };
 
 /** The words after "gyro-for-ally settings". */
 const run = callable<[words: string[]], Answer<unknown>>("settings");
@@ -16,6 +16,8 @@ const BEHAVIORS = [
   { data: "OffWhileHeld", label: "Hold to Suppress Gyro" },
   { data: "Toggle", label: "Toggle Gyro On/Off" },
 ];
+
+const NO_MOTION = "No gyro found. Set the controller type of this device to Steam Deck, and restart it.";
 
 type Page = "main" | "advanced";
 
@@ -59,13 +61,15 @@ function Content() {
   const [game, setGame] = useState(running);
   const [values, setValues] = useState<Values | null>(null);
   const [error, setError] = useState<string>();
+  const [hint, setHint] = useState("");
   const [page, setPage] = useState<Page>("main");
   const [lastPage, setLastPage] = useState<Page>("main");
   const waiting = useRef<Values>({});
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
   const list = async () => {
-    const answer = (await run([])) as Answer<{ games: number[]; device: string }>;
+    const answer = (await run([])) as Answer<{ games: number[]; device: string; hasMotion: boolean }>;
+    setHint(answer.trouble || (answer.values?.hasMotion === false ? NO_MOTION : ""));
     setDevice(answer.values?.device ?? "");
     setError(answer.error);
     const found = answer.values?.games ?? [];
@@ -134,22 +138,26 @@ function Content() {
     );
 
   const choices = [...new Set([...(running ? [running] : []), ...games])];
-  const picker = choices.length > 0 && (
+  const picker = (choices.length > 0 || hint) && (
     <PanelSectionRow>
-      <DropdownItem
-        layout="below"
-        bottomSeparator="none"
-        rgOptions={choices.map((g) => ({ data: g, label: nameOf(g) }))}
-        selectedOption={game}
-        onChange={(o) => choose(o.data)}
-      />
+      {hint && <Field label={hint} bottomSeparator="none" />}
+      {choices.length > 0 && (
+        <DropdownItem
+          layout="below"
+          bottomSeparator="none"
+          rgOptions={choices.map((g) => ({ data: g, label: nameOf(g) }))}
+          selectedOption={game}
+          onChange={(o) => choose(o.data)}
+        />
+      )}
     </PanelSectionRow>
   );
 
   if (!games.includes(game))
     return (
       <PanelSection>
-        {picker || <PanelSectionRow>Start a game first.</PanelSectionRow>}
+        {picker}
+        {!choices.length && <PanelSectionRow>Start a game first.</PanelSectionRow>}
         {game > 0 && (
           <PanelSectionRow>
             <ButtonItem layout="below" onClick={start}>

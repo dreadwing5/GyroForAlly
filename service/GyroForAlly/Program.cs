@@ -5,7 +5,8 @@ using GyroForAlly.Aiming;
 
 const string Usage = """
     gyro-for-ally serve [--port N]            aim in the games that have settings in ~/.config/gyro-for-ally/games,
-                                           and send the controller's motion to the mod in all others
+                                           and send the controller's motion to whoever asks in all others
+                    [--until-input-ends]   stop when stdin is closed, so as not to outlive the plugin
     gyro-for-ally fake [--yaw N] [--pitch N]  pretend that the controller turns: degrees right, degrees up
                     [--seconds N]          how long the turn takes (2)
                     [--no-hold]            do not hold the left trigger, so that the gyro stays off
@@ -38,7 +39,10 @@ try
         case ["serve", .. var rest]:
             var options = new Options(rest);
             var port = (int)options.Number("--port", Dsu.Port);
+            var untilInputEnds = options.Has("--until-input-ends");
             options.End();
+            if (untilInputEnds)
+                new Thread(StopWhenInputEnds) { IsBackground = true }.Start();
             new Server(port, aimer).Run(stop.Token);
             return 0;
         case ["fake", .. var rest]:
@@ -114,6 +118,12 @@ int Fake(Options options)
     controller.Rest(TimeSpan.FromSeconds(0.5), holdTrigger: false);
     Console.WriteLine(FormattableString.Invariant($"sent yaw {right}, pitch {up} degrees over {time.TotalSeconds} s"));
     return 0;
+}
+
+void StopWhenInputEnds()
+{
+    while (Console.In.ReadLine() is not null) { }
+    stop.Cancel();
 }
 
 void Stop(PosixSignalContext context)

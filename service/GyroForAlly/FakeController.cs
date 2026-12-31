@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.Sockets;
 using GyroForAlly.Aiming;
 
 namespace GyroForAlly;
@@ -6,13 +7,12 @@ namespace GyroForAlly;
 /// <summary>Takes the place of the motion service and does the same with made-up motion, until it is disposed.</summary>
 sealed class FakeController : IDisposable
 {
-    const string Service = "gyro-for-ally.service";
     const int Rate = 250;
     const string Device = "fake-gyro";
 
     static readonly byte[] id = Dsu.IdFor(Device);
+    static readonly TimeSpan timeToEnd = TimeSpan.FromSeconds(1.5);
 
-    readonly bool replacesService;
     readonly Subscribers subscribers;
     readonly FakeMotion motion = new(Rate);
     readonly CancellationToken stop;
@@ -26,18 +26,7 @@ sealed class FakeController : IDisposable
     {
         this.aimer = aimer;
         this.stop = stop;
-        replacesService = port == Dsu.Port && Systemctl("is-active", "--quiet") == 0;
-        if (replacesService)
-            Systemctl("stop");
-        try
-        {
-            subscribers = new(port);
-        }
-        catch
-        {
-            BringServiceBack();
-            throw;
-        }
+        subscribers = TakeOver(port);
     }
 
     /// <summary>True as soon as the mod asks for motion, or the game in front has settings of its own.</summary>
@@ -80,25 +69,20 @@ sealed class FakeController : IDisposable
             subscribers.Send(id, pad, sample);
     }
 
-    public void Dispose()
-    {
-        subscribers.Dispose();
-        BringServiceBack();
-    }
+    public void Dispose() => subscribers.Dispose();
 
-    void BringServiceBack()
+    /// <summary>The plugin starts it again every two seconds, and that works as soon as we are done with the port.</summary>
+    static Subscribers TakeOver(int port)
     {
-        if (replacesService && Systemctl("start") != 0)
-            Log.Say($"could not start {Service} again");
-    }
-
-    static int Systemctl(params string[] words)
-    {
-        var start = new ProcessStartInfo("systemctl", ["--user", .. words, Service]);
-        // NOTE: missing when we come in over SSH.
-        start.Environment.TryAdd("XDG_RUNTIME_DIR", $"/run/user/{Linux.UserId}");
-        using var process = Process.Start(start)!;
-        process.WaitForExit();
-        return process.ExitCode;
+        foreach (var process in Process.GetProcessesByName("gyro-for-ally"))
+            using (process)
+                if (port == Dsu.Port && File.ReadAllText($"/proc/{process.Id}/cmdline").Split('\0').Contains("serve"))
+                    Linux.End(process.Id);
+        for (var from = Stopwatch.GetTimestamp(); ; Thread.Sleep(20))
+            try
+            {
+                return new(port);
+            }
+            catch (SocketException) when (Stopwatch.GetElapsedTime(from) < timeToEnd) { }
     }
 }

@@ -30,7 +30,7 @@ stop)
     echo "still running after 15 s" >&2; exit 1 ;;
 status)
     if running; then echo "game: running"; else echo "game: not running"; fi
-    echo "gyro service: $(systemctl --user is-active gyro-for-ally || true)" ;;
-log) journalctl --user -u gyro-for-ally -n "${2:-30}" -o cat --no-pager ;;
+    echo "gyro service: $(pgrep -f "gyro-for-ally serve" >/dev/null && echo running || echo not running)" ;;
+log) tail -n "${2:-30}" "$(ls -t ~/homebrew/logs/gyro-for-ally/*.log | head -1)" ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;
 esac

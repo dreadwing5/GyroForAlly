@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Work on the Ally from this PC.
-# Usage: ally.sh diff | push | service | panel | run <command...>
+# Usage: ally.sh diff | push | send | update | run <command...>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HOST="${ALLY_HOST:-ally}"
 DIR="${ALLY_DIR:-development/GyroForAlly}"  # relative to the home folder there
+PLUGIN=homebrew/plugins/gyro-for-ally
 SSH=(ssh -o ConnectTimeout=10 -o ConnectionAttempts=3 -o ServerAliveInterval=5)
 SYNC=(rsync -e "${SSH[*]}" --itemize-changes
       --exclude .git --exclude /build --exclude /deps --exclude node_modules --exclude __pycache__
@@ -24,22 +25,19 @@ wake() {
 case "${1:-}" in
 diff) wake; "${SYNC[@]}" -rcn --delete ./ "$HOST:$DIR/" ;;
 push) wake; "${SYNC[@]}" -rtpcu ./ "$HOST:$DIR/" ;;  # -u keeps files that are newer there
-service)  # builds the motion service here, then swaps it in and restarts it there
-    out="$(mktemp -d)"
-    trap 'rm -rf "$out"' EXIT
-    dotnet publish service/GyroForAlly -c Release -o "$out" --nologo -v quiet
+send)  # builds the plugin and puts the ZIP into Downloads there, to be installed in Decky
+    tools/build.sh
     wake
-    "${SSH[@]}" "$HOST" 'mkdir -p ~/.local/bin ~/.config/systemd/user' </dev/null
-    rsync -e "${SSH[*]}" -t "$out/gyro-for-ally" "$HOST:.local/bin/"  # rsync swaps the file in whole
-    rsync -e "${SSH[*]}" -t tools/gyro-for-ally.service "$HOST:.config/systemd/user/"
-    "${SSH[@]}" "$HOST" 'systemctl --user daemon-reload && systemctl --user enable -q gyro-for-ally &&
-        systemctl --user restart gyro-for-ally && sleep 1 && systemctl --user is-active gyro-for-ally' </dev/null ;;
-panel)  # builds the Decky panel here and installs it there; asks for the password of the Ally
-    (cd panel && pnpm install --frozen-lockfile --ignore-scripts --silent && pnpm run build)
+    rsync -e "${SSH[*]}" -t build/GyroForAlly.zip "$HOST:Downloads/"
+    echo "On the Ally: Decky settings, Developer, Install Plugin from ZIP File, Downloads, GyroForAlly.zip" ;;
+update)  # builds the plugin and swaps its program and panel into the installed one, which needs no password
+    tools/build.sh
     wake
-    "${SSH[@]}" "$HOST" 'mkdir -p ~/.local/share/gyro-for-ally/panel' </dev/null
-    rsync -e "${SSH[*]}" -tR panel/./{main.py,plugin.json,package.json,dist/index.js,install.sh} "$HOST:.local/share/gyro-for-ally/panel/"
-    "${SSH[@]}" -t "$HOST" '~/.local/share/gyro-for-ally/panel/install.sh' ;;
+    rsync -e "${SSH[*]}" -c build/gyro-for-ally/bin/gyro-for-ally "$HOST:$PLUGIN/bin/"  # rsync swaps the file in whole
+    rsync -e "${SSH[*]}" -c build/gyro-for-ally/dist/index.js "$HOST:$PLUGIN/dist/"
+    rsync -e "${SSH[*]}" -c build/gyro-for-ally/games/*.ini "$HOST:$PLUGIN/games/"
+    "${SSH[@]}" "$HOST" 'pkill -TERM -f "^[^ ]*gyro-for-ally serve"; sleep 3; pgrep -af "^[^ ]*gyro-for-ally serve"' </dev/null  # the plugin starts it again
+    echo "The program is new now. The panel is after Decky's Reload of the plugin; main.py only after sending the ZIP." ;;
 run) shift; [ $# -gt 0 ] || { echo "run what?" >&2; exit 2; }
     wake; "${SSH[@]}" "$HOST" "cd '$DIR' && $*" ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;

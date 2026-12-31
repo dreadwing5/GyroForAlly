@@ -7,14 +7,14 @@ namespace GyroForAlly;
 /// <summary>
 /// Aims with the controller that was used last in the games that have settings. In all others it sends the motion to every program that asks.
 /// </summary>
-sealed class Server(int port, Aimer aimer)
+sealed class Server(int port, Aimer aimer, Finder? finder = null)
 {
     const int LongestWaitMs = 500;
 
     static readonly TimeSpan betweenLooks = TimeSpan.FromSeconds(2);
 
     readonly Dictionary<string, Controller> controllers = [];
-    readonly Finder finder = new();
+    readonly Finder finder = finder ?? new();
     readonly List<Sample> samples = [];
     Controller? active;
 
@@ -43,9 +43,6 @@ sealed class Server(int port, Aimer aimer)
                 Drop(controller);
             if (gone.Count > 0)
                 watches = Watches(subscribers.Handle);
-
-            foreach (var controller in controllers.Values)
-                controller.KeepAwake();
         }
         foreach (var controller in controllers.Values)
             controller.Close();

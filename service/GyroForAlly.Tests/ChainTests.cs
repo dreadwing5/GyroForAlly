@@ -1,17 +1,19 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
-using System.Text;
 using GyroForAlly.Aiming;
 using GyroForAlly.Controllers;
 using Xunit.Abstractions;
 
 namespace GyroForAlly.Tests;
 
-/// <summary>The whole way through the kernel: a made-up motion sensor in, the movement of the made-up mouse out.</summary>
+/// <summary>The whole way through the kernel: the reports of a made-up Deck in, the movement of the made-up mouse out.</summary>
 public sealed class ChainTests(ITestOutputHelper output)
 {
     const int Game = 1;
     const int Rate = 250;
+
+    /// <summary>The mouse says it is Valve's, because Steam's udev rules let the owner read its devices.</summary>
+    const ushort Valve = 0x28DE;
 
     [VirtualDevicesFact]
     public void MotionComesOutAsMouseMovement()
@@ -22,9 +24,9 @@ public sealed class ChainTests(ITestOutputHelper output)
             "[Gyro]\nSensitivity=2\nVerticalScale=1\n[Button]\nMode=Always\n[Output]\nMouseCountsPerDegree=10"
         );
         using var stop = new CancellationTokenSource();
-        using var sensor = new VirtualSensor();
-        using var aimer = new Aimer(() => Game, new(folder), () => new(VirtualSensor.Vendor));
-        var server = Task.Run(() => new Server(0, aimer).Run(stop.Token));
+        using var deck = new VirtualDeck();
+        using var aimer = new Aimer(() => Game, new(folder), () => new(Valve));
+        var server = Task.Run(() => new Server(0, aimer, deck.Finder).Run(stop.Token));
         try
         {
             var motion = new FakeMotion(Rate);
@@ -54,7 +56,7 @@ public sealed class ChainTests(ITestOutputHelper output)
                 foreach (var (acceleration, turning) in turn)
                 {
                     var start = Stopwatch.GetTimestamp();
-                    sensor.Send(acceleration, turning);
+                    deck.Send(acceleration, turning);
                     if (mouse?.Read(TimeSpan.FromSeconds(1.0 / Rate)) == true)
                         delays.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
                     // NOTE: a sleep is only good to a millisecond, and a turn that is played too fast is a smaller turn.
@@ -117,74 +119,51 @@ public sealed class ChainTests(ITestOutputHelper output)
     }
 }
 
-/// <summary>A motion sensor that exists only in software, like the one the kernel shows for a gamepad.</summary>
-sealed class VirtualSensor : IDisposable
+/// <summary>The motion reports of a Steam Deck, through a pipe that stands where its device would be.</summary>
+sealed class VirtualDeck : IDisposable
 {
-    /// <summary>Valve's, because Steam's udev rules let the owner read its devices.</summary>
-    public const ushort Vendor = 0x28DE;
+    /// <summary>As long as the service reads at once, so that two reports never come together.</summary>
+    const int ReportLength = 128;
+    const double CountsPerG = 16384;
+    const double CountsPerDegree = 16.384;
 
-    const uint Create = 0x5501;
-    const uint Destroy = 0x5502;
-    const uint Setup = 0x405C5503;
-    const uint SetupAxis = 0x401C5504;
-    const uint AllowKind = 0x40045564;
-    const uint AllowAxis = 0x40045567;
-    const uint AllowProperty = 0x4004556E;
-    const int Accelerometer = 6;
-    const int CountsPerG = 4096;
-    const int CountsPerDegree = 16;
+    readonly string folder = Directory.CreateTempSubdirectory("gyro-for-ally-deck-").FullName;
+    readonly string pipe;
+    int? handle;
 
-    readonly int handle = Linux.OpenToWrite("/dev/uinput");
-
-    public VirtualSensor()
+    public VirtualDeck()
     {
-        Linux.Tell(handle, AllowKind, InputEvent.Axis);
-        Linux.Tell(handle, AllowProperty, Accelerometer);
-        for (ushort axis = 0; axis < SensorEvents.AxisCount; axis++)
-        {
-            Linux.Tell(handle, AllowAxis, axis);
-            var data = new byte[28];
-            BinaryPrimitives.WriteUInt16LittleEndian(data, axis);
-            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(8), -32768);
-            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(12), 32767);
-            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(24), axis < 3 ? CountsPerG : CountsPerDegree);
-            Linux.Ask(handle, SetupAxis, data);
-        }
-        var setup = new byte[92];
-        BinaryPrimitives.WriteUInt16LittleEndian(setup, 6);
-        BinaryPrimitives.WriteUInt16LittleEndian(setup.AsSpan(2), Vendor);
-        Encoding.ASCII.GetBytes("GyroForAlly Test Sensor", setup.AsSpan(8));
-        Linux.Ask(handle, Setup, setup);
-        Linux.Tell(handle, Create, 0);
-        Thread.Sleep(500); // NOTE: until udev has set who may read it
+        var device = Directory.CreateDirectory(Path.Combine(folder, "list/hidraw9/device")).FullName;
+        File.WriteAllText(Path.Combine(device, "uevent"), "DRIVER=hid-steam\nHID_ID=0003:000028DE:00001205\nHID_NAME=Test Deck\n");
+        pipe = Path.Combine(folder, "hidraw9");
+        Process.Start("mkfifo", [pipe]).WaitForExit();
+        Finder = new(Path.Combine(folder, "list"), folder);
     }
+
+    public Finder Finder { get; }
 
     public void Send(Axes acceleration, Axes turning)
     {
-        double[] values =
-        [
-            acceleration.X * CountsPerG,
-            acceleration.Y * CountsPerG,
-            acceleration.Z * CountsPerG,
-            turning.X * CountsPerDegree,
-            turning.Y * CountsPerDegree,
-            turning.Z * CountsPerDegree,
-        ];
-        var events = new byte[(values.Length + 1) * InputEvent.Length];
-        for (var axis = 0; axis < values.Length; axis++)
-        {
-            var place = events.AsSpan(axis * InputEvent.Length);
-            BinaryPrimitives.WriteUInt16LittleEndian(place[16..], InputEvent.Axis);
-            BinaryPrimitives.WriteUInt16LittleEndian(place[18..], (ushort)axis);
-            BinaryPrimitives.WriteInt32LittleEndian(place[20..], (int)Math.Round(values[axis]));
-        }
-        Linux.Write(handle, events);
+        handle ??= Linux.OpenToWrite(pipe); // NOTE: waits until the service has found it
+        var report = new byte[ReportLength];
+        report[0] = 1;
+        report[2] = 9;
+        Put(24, acceleration.X * CountsPerG);
+        Put(26, -acceleration.Z * CountsPerG);
+        Put(28, acceleration.Y * CountsPerG);
+        Put(30, turning.X * CountsPerDegree);
+        Put(32, -turning.Z * CountsPerDegree);
+        Put(34, turning.Y * CountsPerDegree);
+        Linux.Write(handle.Value, report);
+
+        void Put(int place, double value) => BinaryPrimitives.WriteInt16LittleEndian(report.AsSpan(place), (short)Math.Round(value));
     }
 
     public void Dispose()
     {
-        Linux.Tell(handle, Destroy, 0);
-        Linux.Close(handle);
+        if (handle is { } open)
+            Linux.Close(open);
+        Directory.Delete(folder, recursive: true);
     }
 }
 

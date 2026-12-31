@@ -16,18 +16,19 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 
 ## The tests
 
-`dotnet test GyroForAlly.Tests` in `service/`, 71 tests, 7 s, all passed on 2026-12-31:
+`dotnet test GyroForAlly.Tests` in `service/`, 65 tests, 6 s, all passed on 2026-12-31 (the branch `feature/8bitdo` has its own):
 
 - **Like the first version:** the same motion through the C++ of the old mod and through the service gives the same camera speed and the same mouse movement, for made-up motion and for all 362,000 readings of the owner's play. One difference is meant: when a sensor sends only zeros, the mod goes on turning and the service does not.
 - **Aiming:** a turn of 30° moves the mouse as far as it should, leaned back by 0, 30, 64, 90 and -20°. A steady hand stays still for a minute, with a sensor that has a bias of 0.9°/s.
 - **Settings and buttons:** every mode, several buttons, the owner's own file, mistakes in a file, changes while a game runs.
-- **The whole way:** a virtual motion sensor in, a virtual mouse out, through the kernel. The delay was about 0.05 to 0.08 ms in the middle, on the PC.
+- **The whole way:** the reports of a made-up Steam Deck in, a virtual mouse out, through the kernel. The delay was about 0.05 to 0.08 ms in the middle, on the PC.
 - **One at a time:** nobody else gets the motion while the service aims.
 
 On the Ally, next to the running service and with aiming off, the new one saw Tomb Raider in front and took 1.1% of one core (the running one 1.7%).
 
 ## Not tested
 
+- The plugin with the service in it on another device than the owner's Ally.
 - The C# service with a real 8BitDo: its buttons, and switching its motion sensor on again. Checked so far against recorded output of the Python one, and with a virtual sensor.
 - `game.sh stop`.
 - With the panel, while aiming in a game: slowing down while shooting, the dead zone and the pause button. Tests cover all three.

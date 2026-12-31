@@ -1,7 +1,7 @@
 {
   "name": "gyro-for-ally",
   "version": "1.0.0",
-  "description": "Gyro settings of GyroForAlly in the Quick Access menu",
+  "description": "Gyro aiming for shooters on handhelds",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && rollup -c"

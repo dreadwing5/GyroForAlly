@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: Everything in one Decky plugin, the 8BitDo on its own branch
+
+**Decision.** The plugin contains the service and runs it. `main` supports only the device's own controls. The 8BitDo Ultimate 2 stays on `feature/8bitdo`.
+
+**Why.** Somebody with another Ally should install one ZIP, without a PC, a terminal or a password. The 8BitDo needs a udev rule, which only root can install. The owner wants to think about other controllers later.
+
+**Trade-off.** No gyro without Decky, and none while Decky restarts. The 8BitDo does not work with the plugin.
+
+**Revisit when** other controllers are added.
+
 ## 2026-12-31: Buttons are chosen as in Steam, on a page
 
 **Decision.** The page has the layout and the words of Steam's own dialog, with a drawing of the Ally in the middle, and of a normal controller on other devices.
