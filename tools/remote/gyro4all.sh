@@ -9,7 +9,8 @@ KEPT="$HOME/linux-gyro-play/gyro4all-settings"
 
 closed() { ! pgrep -u "$(id -u)" -x TombRaider.exe >/dev/null || { echo "Tomb Raider is running; save and close it first" >&2; exit 1; }; }
 
-# Gyro4All does not know the Deck pad that InputPlumber makes of the Ally's controls, but it knows a DualSense Edge.
+# InputPlumber shows the Ally's controls as a Deck pad with an id of its own (28de:12fd), which Gyro4All does not know.
+# Its "deck" target has the id of a real Deck. As a DualSense Edge the game read the pad itself and looked up all the time.
 # A restart of the Ally undoes this.
 controls() {
     busctl --system call org.shadowblip.InputPlumber /org/shadowblip/InputPlumber/CompositeDevice0 \
@@ -28,7 +29,7 @@ on)
     from="${2:?which folder?}"
     [ -e "$from/winmm.dll" ] && [ -d "$from/Gyro4All" ] || { echo "no Gyro4All in $from" >&2; exit 1; }
     [ -e "$GAME/version.dll" ] || { echo "the ASI loader is missing" >&2; exit 1; }
-    controls ds5-edge  # first, so that nothing has changed yet if it fails
+    controls deck  # first, so that nothing has changed yet if it fails
     cp -r "$from/Gyro4All" "$GAME/"
     if [ -d "$KEPT" ]; then cp "$KEPT"/*.ini "$GAME/Gyro4All/"; fi
     cp "$from/winmm.dll" "$GAME/gyro4all.asi"
@@ -39,11 +40,11 @@ play)
     # OpenGamepadUI sets the controls back to the Deck pad a moment after a game starts.
     "$(dirname "$0")/game.sh" start
     since="$(date '+%F %T')"  # after the start: closing a game resets them too
-    for _ in $(seq 12); do
+    for _ in $(seq 60); do
         if journalctl -u inputplumber --since "$since" -o cat --no-pager | grep -q 'Setting target devices.*deck-uhid'; then break; fi
-        sleep 1
+        sleep 0.2
     done
-    controls ds5-edge
+    controls "${PAD:-deck}"
     exit 0 ;;
 off)
     closed

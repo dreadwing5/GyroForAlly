@@ -65,6 +65,10 @@ Steam Input is on for both controllers.
 - InputPlumber shows them as a virtual Steam Deck pad (`28de:12fd`). Its accelerometer arrives in whole m/s², not in the Deck's scale, so the service detects the unit. The gyro does use the Deck's scale.
 - The first approach was to turn it into a DualSense Edge. It is no longer needed and does not survive a reboot:
   `busctl --system call org.shadowblip.InputPlumber /org/shadowblip/InputPlumber/CompositeDevice0 org.shadowblip.Input.CompositeDevice SetTargetDevices as 3 ds5-edge keyboard mouse` (back: `deck-uhid`).
+- InputPlumber 0.81.0 gives no program that uses SDL usable motion ([#715](https://github.com/ShadowBlip/InputPlumber/issues/715), fixed in 0.82.0): the pretend DualSense's sensor clock hardly moves, so a turn adds up to nothing, and the pretend Deck's gravity is about 1600 times too small. Its `deck` target (`28de:1205`) also confirms 0 bytes for a feature report, so SDL refuses it; whether later versions do that too is not checked.
+- **Before the Ally is updated:** 0.86.0 turns round the Y axis of the Deck report ([b3599bd](https://github.com/ShadowBlip/InputPlumber/commit/b3599bd0232681dadd83a29f7adfb67a40ca3100)) and sends gravity in the Deck's scale. Our reader takes care of the scale, not of the axis. Check turning and leaning right after an update.
+- OpenGamepadUI sets the controls back to `deck-uhid` about 2 s after a game starts and again when it closes.
+- As a DualSense Edge the game read the pad itself in one run and looked up all the time with the sticks at rest.
 
 **Motion**
 - A perfectly even turn can look like a controller at rest, and the automatic calibration would cancel it. Fake turns therefore ease in and out and carry a little noise.
