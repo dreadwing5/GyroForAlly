@@ -55,6 +55,7 @@ The owner wants the gyro in other first and third person shooters, and a test su
 3. **Portal 2, Left 4 Dead 2, Borderlands 2**, which are installed. Offline only, because of anti-cheat. For each: does the game take mouse movement while a pad is in use, does the picture on screen flicker between pad and keyboard hints, how many counts make a degree. Compare with Steam Input's own gyro to mouse before a lot of work goes into one.
 4. **The panel** only knows the mod's file. It needs a game to choose and the new folder.
 5. **Feel:** a short list for the owner, with a recording next to it.
+6. **A clip at the top of the README.** The owner will film it later with a phone: hands, Ally and screen in one shot, 10 to 15 s, a slow sweep, a quick turn and a precise shot. Trim it, make it play by itself, and show it to the owner before it goes on GitHub.
 
 A mouse from outside the game works in Tomb Raider (2026-12-31, owner aiming, Gaming Mode): `mouse 300 0 0.4` of `linux-gyro drive` turned the camera, and the same way back brought it to the very same picture.
 
