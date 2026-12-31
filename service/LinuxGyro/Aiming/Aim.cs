@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace LinuxGyro.Aiming;
 
-/// <summary>Turns the motion of the hands into mouse movement, the way the mod does it (GyroProcessor and MouseOutput in src/main.cpp).</summary>
+/// <summary>Turns the motion of the hands into mouse movement, the way the mod does it (LinuxGyro.Tests/Golden/mod.inc).</summary>
 sealed class Aim
 {
     const byte TriggerPulled = 128;

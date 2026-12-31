@@ -1,4 +1,4 @@
-// Writes down what the mod's own maths makes of motion, for AimTests.cs. make.sh cuts GyroProcessor and MouseOutput out of src/main.cpp.
+// Writes down what the mod's own maths makes of motion, for AimTests.cs. mod.inc is GyroProcessor and MouseOutput from its source.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -19,7 +19,7 @@ struct Settings {
     float sensitivity, verticalScale, yawRelax, accelSensitivity, accelLowSpeed, accelHighSpeed;
     float tighteningThreshold, smoothingThreshold, smoothingTime, mouseCountsPerDegree;
 };
-#include "cut.inc"
+#include "mod.inc"
 
 const Settings plain{4.8f, 0.8f, 1.41f, 4.8f, 0, 75, 3, 6, 0.125f, 10};
 const Settings accelerated{2, 0.8f, 1.41f, 5, 5, 60, 3, 6, 0.125f, 19.3f};

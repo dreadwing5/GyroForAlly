@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Work on the Ally from this PC.
-# Usage: ally.sh diff | push | deploy | service | run <command...>
+# Usage: ally.sh diff | push | service | run <command...>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HOST="${ALLY_HOST:-ally}"
@@ -24,10 +24,6 @@ wake() {
 case "${1:-}" in
 diff) wake; "${SYNC[@]}" -rcn --delete ./ "$HOST:$DIR/" ;;
 push) wake; "${SYNC[@]}" -rtpcu ./ "$HOST:$DIR/" ;;  # -u keeps files that are newer there
-deploy)
-    wake
-    "${SSH[@]}" "$HOST" "cd '$DIR' && if tools/remote/game.sh status | grep -q '^game: running'; then
-        echo 'the game is running; close it first' >&2; exit 1; fi; ./deploy.sh" </dev/null ;;
 service)  # builds the motion service here, then swaps it in and restarts it there
     out="$(mktemp -d)"
     trap 'rm -rf "$out"' EXIT

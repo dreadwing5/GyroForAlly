@@ -14,7 +14,7 @@ dotnet test LinuxGyro.Tests
 dotnet publish LinuxGyro -c Release -o out
 ```
 
-`make.sh` lets the original C++ maths work out the answers that the tests compare with.
+`make.sh` lets the C++ maths of the first version work out the answers that the tests compare with.
 
 ## Before you send it
 

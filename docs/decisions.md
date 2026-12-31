@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: The mod and its panel are gone
+
+**Decision.** The C++ mod for Tomb Raider and the Decky panel that set it up are out of the repo. The service aims in every game.
+
+**Why.** The service does the same with the same maths, without a Windows build, a loader or SDL. The panel could change only the mod's file.
+
+**Trade-off.** Settings are changed in a text file until there is a new panel. The camera hook that the mod had a place for would start from nothing. Its last version is in commit 6485b48. Two pieces of its maths stay in `service/LinuxGyro.Tests/Golden/mod.inc`, because the tests compare with them.
+
+**Revisit when** the owner prefers the feel of a camera hook, as Gyro4All has one, or wants a panel for the service.
+
 ## 2026-12-31: Our own gyro, although Steam has one
 
 **Decision.** Go on with our own gyro on Linux. No Windows version for now, and the name `linux-gyro` can stay.
@@ -70,7 +80,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** The scale must be found by hand (`MouseCountsPerDegree`), and mouse and pad input are mixed.
 
-**Revisit when** aiming feels limited by it. `InstallCameraHook` is where the other way would go.
+**Revisit when** aiming feels limited by it. The mod had an empty place for the other way.
 
 ## 2026-11-24: Hold the left trigger
 

@@ -2,9 +2,8 @@
 
 Gyro aiming for shooters on Linux, made on a ROG Ally with Bazzite. Hold the left trigger and turn the device to aim. Tomb Raider (2013) is the first game.
 
-- **Mod** (`src/`): the first version, a Windows DLL inside Tomb Raider that does the same. It rests while the service aims.
-- **Motion service** (`service/`): a small native C# program that reads the controller's gyro on Linux. For each game with a file in `games/` it aims by moving a virtual mouse, without a mod. It can also fake a turn for tests.
-- **Steam panel** (`decky-plugin/`): a Decky plugin to change the gyro button and sensitivity from Quick Access.
+- **Service** (`service/`): a small native C# program that reads the controller's gyro and moves a virtual mouse. Nothing is loaded into the game. It can also fake a turn for tests.
+- **Games** (`games/`): one settings file for each game.
 - **Test helpers** (`tools/remote/`): start the game and take a screenshot.
 
 It is early: so far it is tried on one ROG Ally, in Gaming Mode, in Tomb Raider. Use it in single-player games only, because anti-cheat may take a virtual mouse for cheating.
@@ -71,7 +70,7 @@ S = S_{\mathrm{slow}} + (S_{\mathrm{fast}} - S_{\mathrm{slow}})\cdot \mathrm{cla
 
 In Valve's games $`C = 1 / (0.022\cdot \mathrm{sensitivity})`$, which is 15.15 at the usual sensitivity of 3.
 
-The code is in [`service/LinuxGyro/Aiming`](service/LinuxGyro/Aiming): `Stillness.cs` (1), `Motion.cs` (2, 3) and `Aim.cs` (4 to 7). The tests compare it with the mod's C++, reading by reading.
+The code is in [`service/LinuxGyro/Aiming`](service/LinuxGyro/Aiming): `Stillness.cs` (1), `Motion.cs` (2, 3) and `Aim.cs` (4 to 7). The tests compare it with the C++ of the first version, reading by reading.
 
 ### Read more
 
@@ -86,18 +85,15 @@ The code is in [`service/LinuxGyro/Aiming`](service/LinuxGyro/Aiming): `Stillnes
 
 ## Set up
 
-On the Ally, with the project in `~/development/TR2013Gyro`:
+On a PC with the .NET 10 SDK and gcc, with the Ally reachable as `ssh ally`:
 
-1. Create a Fedora container called `tr-dev` with `cmake ninja-build git-core mingw32-gcc-c++ mingw32-winpthreads-static nodejs22-npm`.
-2. Configure once: `distrobox enter tr-dev -- cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/mingw32-toolchain.cmake`
-3. `./deploy.sh` builds and copies the mod into the game folder.
-4. In the game's Proton prefix, set the DLL override `version` to `native,builtin`.
-5. On the PC, with the .NET 10 SDK and gcc: `tools/ally.sh service` builds the motion service and installs it on the Ally. Then run `tools/install-linux-helper.sh` on the Ally once, for the 8BitDo.
-6. Optional panel: `distrobox enter tr-dev -- bash -c 'cd decky-plugin && npm ci && npm run build'`, then `decky-plugin/install.sh`.
+1. `tools/ally.sh service` builds the service and installs it on the Ally.
+2. Copy the files of your games from `games/` to `~/.config/linux-gyro/games` on the Ally. Changes work while the game runs.
+3. Only for an 8BitDo: `tools/ally.sh push`, then run `tools/install-linux-helper.sh` on the Ally once.
 
 ## Uses
 
-[GamepadMotionHelpers](https://github.com/JibbSmart/GamepadMotionHelpers), [SDL 3](https://github.com/libsdl-org/SDL), [MinHook](https://github.com/TsudaKageyu/minhook), [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) and [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader).
+The maths of [GamepadMotionHelpers](https://github.com/JibbSmart/GamepadMotionHelpers) by Jibb Smart.
 
 ## Made with AI
 
@@ -105,4 +101,4 @@ This was my idea, and Claude Opus 5.6 wrote the code. It is tested, but if anyth
 
 ## Licence
 
-[MIT](LICENSE). The libraries keep their own: [GamepadMotionHelpers](third_party/GamepadMotion.LICENSE.txt), [SDL 3](third_party/SDL3/share/licenses/SDL3/LICENSE.txt) and [Ultimate ASI Loader](dist/version.LICENSE.txt).
+[MIT](LICENSE). GamepadMotionHelpers keeps [its own](third_party/GamepadMotion.LICENSE.txt).

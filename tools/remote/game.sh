@@ -4,7 +4,6 @@
 set -euo pipefail
 APPID=203160
 EXE=TombRaider.exe
-LOG="${GAME:-$HOME/.local/share/Steam/steamapps/common/Tomb Raider}/TR2013Gyro.log"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 running() { pgrep -u "$(id -u)" -x "$EXE" >/dev/null; }
@@ -32,6 +31,6 @@ stop)
 status)
     if running; then echo "game: running"; else echo "game: not running"; fi
     echo "gyro service: $(systemctl --user is-active tr2013gyro-dsu || true)" ;;
-log) tail -n "${2:-30}" "$LOG" ;;
+log) journalctl --user -u tr2013gyro-dsu -n "${2:-30}" -o cat --no-pager ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;
 esac

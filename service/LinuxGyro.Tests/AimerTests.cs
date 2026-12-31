@@ -79,9 +79,8 @@ public sealed class AimerTests
     [Fact]
     public void ReadsTheOwnersFile()
     {
-        // NOTE: a copy of the file that the mod uses.
-        var folder = RecordingsFactAttribute.Folder;
-        var settings = GameSettings.Parse(File.ReadAllText(Path.Combine(folder, "..", "reference", "TR2013Gyro.ini")));
+        // NOTE: a copy of the file that the first version, a mod, used.
+        var settings = GameSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Recorded", "TR2013Gyro.ini")));
         Assert.Equal(new() { Sensitivity = 4.8f, AccelSensitivity = 4.8f }, settings);
     }
 
