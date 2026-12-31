@@ -13,5 +13,6 @@ install -m 0755 build/publish/gyro-for-ally "$out/bin/"
 install -m 0644 panel/dist/index.js "$out/dist/"
 install -m 0644 panel/{main.py,plugin.json,package.json} LICENSE third_party/GamepadMotion.LICENSE.txt "$out/"
 install -m 0644 games/*.ini "$out/games/"
+python3 -I tools/try-plugin.py "$out"
 (cd build && zip -qrX GyroForAlly.zip gyro-for-ally)
 unzip -l build/GyroForAlly.zip
