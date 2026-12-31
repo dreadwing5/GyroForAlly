@@ -44,11 +44,12 @@ The plugin has no access to the game itself, and that has a price:
 
 ## Install
 
-You need an Ally with Bazzite and [Decky Loader](https://decky.xyz). There is no release yet, so for now you [build the ZIP yourself](CONTRIBUTING.md#build-it) and copy it to the Ally.
+You need an Ally with Bazzite and [Decky Loader](https://decky.xyz).
 
-1. Press the **…** button, open Decky and tap the gear.
-2. Under **General**, turn on **Developer mode**.
-3. Under **Developer**, choose **Install Plugin from ZIP File** and pick `GyroForAlly.zip`.
+1. On the Ally, in Desktop Mode, download [GyroForAlly.zip](https://github.com/dreadwing5/GyroForAlly/releases/latest/download/GyroForAlly.zip).
+2. Back in Gaming Mode, press the **…** button, open Decky and tap the gear.
+3. Under **General**, turn on **Developer mode**.
+4. Under **Developer**, choose **Install Plugin from ZIP File** and pick `GyroForAlly.zip`.
 
 ## Set it up
 

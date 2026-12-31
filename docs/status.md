@@ -4,7 +4,8 @@
 
 ## Works
 
-- Gyro aiming in Tomb Raider with the Ally's own controls, in Gaming Mode.
+- Gyro aiming in Tomb Raider with the Ally's own controls, in Gaming Mode. The owner checked it with the all-in-one plugin.
+- 1.0.0 is on GitHub. The ZIP comes from `tools/build.sh`.
 - The menu and the button page, over the running game (pressed by a script so far).
 - The all-in-one plugin: the owner installed the ZIP in Decky on 2026-12-31 with Tomb Raider open, and the service started and found the controls.
 - All 65 tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to a mouse. The delay there is under 0.1 ms.
@@ -16,7 +17,7 @@
 
 ## Next
 
-1. Play with the plugin.
+1. Install 1.0.0 on another Ally.
 2. Tomb Raider: `SmoothingTime` is 0 on the Ally as a trial, because smoothing delays slow movement by up to 0.125 s. How does it feel?
 3. Tomb Raider: `MouseCountsPerDegree` is a guess of 10. Two steps of `tools/remote/circle.sh` say about 19; a full circle gives the exact number. Change the sensitivity with it, so the speed stays the same.
 4. Portal 2, Left 4 Dead 2 and Borderlands 2. The first two can start any map from the console. Borderlands 2 needs a copy of a save.
