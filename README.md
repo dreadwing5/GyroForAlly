@@ -7,6 +7,8 @@ Gyro aiming for shooters on Linux, made on a ROG Ally with Bazzite. Hold the lef
 - **Steam panel** (`decky-plugin/`): a Decky plugin to change the gyro button and sensitivity from Quick Access.
 - **Test helpers** (`tools/remote/`): start the game and take a screenshot.
 
+It is early: so far it is tried on one ROG Ally, in Gaming Mode, in Tomb Raider. Use it in single-player games only, because anti-cheat may take a virtual mouse for cheating.
+
 It works with the Ally's own controls and with an 8BitDo Ultimate 2 over Bluetooth in Switch mode.
 
 How it fits together is in [`docs/how-it-works.md`](docs/how-it-works.md), and what is next in [`docs/status.md`](docs/status.md).
@@ -96,3 +98,11 @@ On the Ally, with the project in `~/development/TR2013Gyro`:
 ## Uses
 
 [GamepadMotionHelpers](https://github.com/JibbSmart/GamepadMotionHelpers), [SDL 3](https://github.com/libsdl-org/SDL), [MinHook](https://github.com/TsudaKageyu/minhook), [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) and [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader).
+
+## Made with AI
+
+This was my idea, and Claude Opus 5.6 wrote the code. It is tested, but if anything is wrong I take full responsibility. [Open an issue](https://github.com/dreadwing5/linux-gyro/issues) and tell me, or send a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE). The libraries keep their own: [GamepadMotionHelpers](third_party/GamepadMotion.LICENSE.txt), [SDL 3](third_party/SDL3/share/licenses/SDL3/LICENSE.txt) and [Ultimate ASI Loader](dist/version.LICENSE.txt).
