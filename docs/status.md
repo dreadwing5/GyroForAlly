@@ -40,7 +40,7 @@ Recorded on 2026-12-31 in Tomb Raider at sensitivity 5.8, 4.8 minutes, 26 aims, 
 - 57 of 91 sideways aiming moves were followed by a move back, by half the way (median 54%). Up and down 66 of 120. Some of that is going to the next target, but it fits "too fast".
 - Taken at face value this asks for about two thirds of 5.8, near 4.
 - **Then at 4.0**, 4.6 minutes, 27 aims, 113 s of aiming, 118 shots: 26 of 57 sideways moves were turned back (46% instead of 63%), but the right stick helped in 17 of 28 aims instead of 6 of 26, which fits "too slow". Up and down went the other way, 164 of 245, perhaps because of recoil: twice as many shots. The Ally was leaned back 29° this time, and the fights were not the same, so this is a hint and no proof.
-- **The owner chose 4.8**, set on 2026-12-31. Sensitivity and AccelSensitivity change together, or acceleration goes on.
+- **The owner chose 4.8**, set on 2026-12-31. The same speed is 3.52 in true degrees, which is what `games/203160.ini` says since the Ally's units are corrected. Sensitivity and AccelSensitivity change together, or acceleration goes on.
 - The Ally is held leaned back by 64° in one session and 29° in the other, so turning is split over two sensor axes. Tests must cover that, not only an upright controller.
 - Half of the aiming time the hands turn slower than about 7°/s, where tightening (3) and smoothing (6) act. Pulling the right trigger moves the aim by about 0.7° of hand turn.
 - The right stick helps in 6 of 26 aims, 6% of the time.

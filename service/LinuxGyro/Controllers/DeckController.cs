@@ -10,6 +10,10 @@ sealed class DeckController(string device, string name) : Controller(device, nam
     const double DeckGravityPerCount = 2.0 / 32768;
     const double StandardGravity = 9.80665;
     const double SmallestDeckLength = 1000;
+
+    /// <summary>InputPlumber before 0.82 sends 12 counts for a degree per second, not the 16.384 of a Deck. A game's settings are in true degrees.</summary>
+    const double OldTurningScale = 32768.0 / 2000 / 12;
+
     const int TriggerPulled = 76;
     const int FullTrigger = 32767;
     const int ShortestReport = 48;
@@ -53,7 +57,7 @@ sealed class DeckController(string device, string name) : Controller(device, nam
             if (!TryDecode(report[..length], now, out var pad, out var sample))
                 continue;
             Pad = pad;
-            samples.Add(sample);
+            samples.Add(InTrueDegrees(report[..length], sample));
         }
     }
 
@@ -76,14 +80,28 @@ sealed class DeckController(string device, string name) : Controller(device, nam
         int ax = Short(report[24..]);
         int ay = Short(report[26..]);
         int az = Short(report[28..]);
-        // NOTE: InputPlumber sends whole m/s² here, a real Deck counts of 1/16384 g.
-        var gravity = Math.Sqrt((double)ax * ax + (double)ay * ay + (double)az * az) > SmallestDeckLength ? DeckGravityPerCount : 1 / StandardGravity;
+        var gravity = HasOldUnits(report) ? 1 / StandardGravity : DeckGravityPerCount;
         sample = new(
             microseconds,
             new(ax * gravity, az * gravity, -ay * gravity),
             new(Short(report[30..]) * DegreesPerCount, Short(report[34..]) * DegreesPerCount, -Short(report[32..]) * DegreesPerCount)
         );
         return true;
+    }
+
+    /// <summary>InputPlumber before 0.82 sends whole m/s² for gravity, a Deck counts of 1/16384 g.</summary>
+    internal static bool HasOldUnits(ReadOnlySpan<byte> report)
+    {
+        double x = Short(report[24..]);
+        double y = Short(report[26..]);
+        double z = Short(report[28..]);
+        return Math.Sqrt(x * x + y * y + z * z) <= SmallestDeckLength;
+    }
+
+    internal static Sample InTrueDegrees(ReadOnlySpan<byte> report, Sample sample)
+    {
+        var (x, y, z) = sample.Turning;
+        return HasOldUnits(report) ? sample with { Turning = new(x * OldTurningScale, y * OldTurningScale, z * OldTurningScale) } : sample;
     }
 
     static Buttons Pick(uint held, (uint Bit, Buttons Button)[] bits)
