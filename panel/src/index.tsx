@@ -1,6 +1,8 @@
-import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, Router, SliderField, ToggleField, staticClasses } from "@decky/ui";
+import { ButtonItem, DropdownItem, Field, Focusable, PanelSection, PanelSectionRow, Router, SliderField, ToggleField, staticClasses } from "@decky/ui";
 import { callable, definePlugin, toaster } from "@decky/api";
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { namesOf } from "./Ally";
+import { openChooser } from "./Chooser";
 
 type Values = Record<string, string>;
 type Answer<T> = { values?: T; error?: string };
@@ -8,32 +10,48 @@ type Answer<T> = { values?: T; error?: string };
 /** The words after "gyro-for-ally settings". */
 const run = callable<[words: string[]], Answer<unknown>>("settings");
 
-const MODES = [
-  { data: "WhileHeld", label: "While held" },
-  { data: "OffWhileHeld", label: "Off while held" },
-  { data: "Toggle", label: "On / off" },
-  { data: "Always", label: "Always on" },
+// The words are Steam's own, so that nobody has to learn them twice.
+const BEHAVIORS = [
+  { data: "WhileHeld", label: "Hold to Enable Gyro" },
+  { data: "OffWhileHeld", label: "Hold to Suppress Gyro" },
+  { data: "Toggle", label: "Toggle Gyro On/Off" },
 ];
 
-const BUTTONS = [
-  { data: "lefttrigger", label: "LT" },
-  { data: "righttrigger", label: "RT" },
-  { data: "leftshoulder", label: "LB" },
-  { data: "rightshoulder", label: "RB" },
-  { data: "l4", label: "Back left" },
-  { data: "r4", label: "Back right" },
-  { data: "leftstick", label: "Left stick" },
-  { data: "rightstick", label: "Right stick" },
-];
+type Page = "main" | "advanced";
 
 const say = (body: string) => toaster.toast({ title: "GyroForAlly", body });
 
 const nameOf = (game: number): string =>
   (window as any).appStore?.GetAppOverviewByAppID?.(game)?.display_name ?? `Game ${game}`;
 
-/** With what the file says, also when it is a pair of buttons that the list does not have. */
-const withCurrent = (options: { data: string; label: string }[], current: string) =>
-  options.some((o) => o.data === current) ? options : [...options, { data: current, label: current }];
+/** A line that opens something. */
+const Opener = ({ label, value, focused, onOpen }: { label: string; value?: string; focused?: boolean; onOpen: () => void }) => {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focused) line.current?.focus();
+  }, []);
+  return (
+    <PanelSectionRow>
+      <Field ref={line} label={label} focusable highlightOnFocus onActivate={onOpen}>
+        {value} ›
+      </Field>
+    </PanelSectionRow>
+  );
+};
+
+/** B goes back, as everywhere in Steam. */
+const SubPage = ({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) => (
+  <Focusable onCancel={onBack}>
+    <PanelSection title={title}>
+      {children}
+      <PanelSectionRow>
+        <ButtonItem layout="below" onClick={onBack}>
+          Done
+        </ButtonItem>
+      </PanelSectionRow>
+    </PanelSection>
+  </Focusable>
+);
 
 function Content() {
   const running = Number(Router.MainRunningApp?.appid ?? 0);
@@ -41,6 +59,8 @@ function Content() {
   const [game, setGame] = useState(running);
   const [values, setValues] = useState<Values | null>(null);
   const [error, setError] = useState<string>();
+  const [page, setPage] = useState<Page>("main");
+  const [lastPage, setLastPage] = useState<Page>("main");
   const waiting = useRef<Values>({});
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -116,7 +136,8 @@ function Content() {
   const picker = choices.length > 0 && (
     <PanelSectionRow>
       <DropdownItem
-        label="Game"
+        layout="below"
+        bottomSeparator="none"
         rgOptions={choices.map((g) => ({ data: g, label: nameOf(g) }))}
         selectedOption={game}
         onChange={(o) => choose(o.data)}
@@ -168,21 +189,42 @@ function Content() {
   const setSpeed = (slow: number, times: number) =>
     change({ "Gyro.Sensitivity": String(+slow.toFixed(2)), "Gyro.AccelSensitivity": String(+(+slow.toFixed(2) * times).toFixed(3)) });
   const mode = values["Button.Mode"];
+  // As in Steam: without a button the gyro is always on.
+  const split = (names: string) => names.split(",").filter(Boolean);
+  const buttons = mode === "Always" ? [] : split(values["Button.Button"]);
+  const suppressing = split(values["Button.PauseButton"]);
+  const chooseButtons = () =>
+    openChooser({
+      title: "Gyro Button(s)",
+      none: "Always On",
+      behaviors: BEHAVIORS,
+      start: { chosen: buttons, behavior: mode === "Always" ? "WhileHeld" : mode },
+      onChange: ({ chosen, behavior }) =>
+        change({ "Button.Button": chosen.join(","), "Button.Mode": chosen.length ? behavior! : "Always" }),
+    });
+  const chooseSuppressing = () =>
+    openChooser({
+      title: "Hold to Suppress Gyro",
+      none: "None",
+      hint: "Hold it to move your hands back without turning the camera.",
+      start: { chosen: suppressing },
+      onChange: ({ chosen }) => change({ "Button.PauseButton": chosen.join(",") }),
+    });
 
-  return (
-    <>
-      <PanelSection>
-        {picker}
-        {toggle("Gyro.Enabled", "Gyro")}
-      </PanelSection>
+  const open = (next: Page) => {
+    setLastPage(page);
+    setPage(next);
+  };
 
-      <PanelSection title="Speed">
-        <PanelSectionRow>
-          <SliderField label="Speed" value={speed} min={0.5} max={8} step={0.1} showValue editableValue onChange={(v) => setSpeed(v, faster)} />
-        </PanelSectionRow>
+  if (page === "advanced")
+    return (
+      <SubPage title="Advanced" onBack={() => open("main")}>
+        <Opener label="Hold to Suppress Gyro" value={namesOf(suppressing) || "None"} focused onOpen={chooseSuppressing} />
+        {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×")}
         <PanelSectionRow>
           <SliderField
-            label="Fast turns"
+            label="Acceleration"
+            description="How much further fast turns go"
             value={+faster.toFixed(1)}
             min={1}
             max={3}
@@ -192,41 +234,11 @@ function Content() {
             onChange={(v) => setSpeed(speed, +v.toFixed(1))}
           />
         </PanelSectionRow>
-        {slider("Gyro.VerticalScale", "Up and down", 0.2, 1.5, 0.05, "×")}
-        {toggle("Gyro.InvertX", "Invert left and right")}
-        {toggle("Gyro.InvertY", "Invert up and down")}
-      </PanelSection>
-
-      <PanelSection title="Buttons">
-        <PanelSectionRow>
-          <DropdownItem label="Gyro is on" rgOptions={MODES} selectedOption={mode} onChange={(o) => change({ "Button.Mode": o.data })} />
-        </PanelSectionRow>
-        {mode !== "Always" && (
-          <PanelSectionRow>
-            <DropdownItem
-              label="Button"
-              rgOptions={withCurrent(BUTTONS, values["Button.Button"])}
-              selectedOption={values["Button.Button"]}
-              onChange={(o) => change({ "Button.Button": o.data })}
-            />
-          </PanelSectionRow>
-        )}
-        <PanelSectionRow>
-          <DropdownItem
-            label="Pause while held"
-            rgOptions={withCurrent([{ data: "", label: "None" }, ...BUTTONS], values["Button.PauseButton"])}
-            selectedOption={values["Button.PauseButton"]}
-            onChange={(o) => change({ "Button.PauseButton": o.data })}
-          />
-        </PanelSectionRow>
-      </PanelSection>
-
-      <PanelSection title="Steady hand">
-        {slider("Gyro.TriggerDamping", "Slower while you shoot", 0, 100, 5, "%")}
+        {slider("Gyro.TriggerDamping", "Trigger Dampening Right", 0, 100, 5, "%", "Slows the gyro while the right trigger moves")}
         <PanelSectionRow>
           <SliderField
             label="Smoothing"
-            description="Slow movement gets smoother, but later"
+            description="Removes jitter at the cost of responsiveness"
             value={Math.round(number("Gyro.SmoothingTime") * 1000)}
             min={0}
             max={200}
@@ -236,10 +248,32 @@ function Content() {
             onChange={(v) => change({ "Gyro.SmoothingTime": String(v / 1000) })}
           />
         </PanelSectionRow>
-        {slider("Gyro.TighteningThreshold", "Calm shaking below", 0, 10, 0.1, "°/s")}
-        {slider("Gyro.SpeedDeadzone", "Ignore below", 0, 5, 0.1, "°/s")}
-      </PanelSection>
-    </>
+        {slider("Gyro.TighteningThreshold", "Gyro Precision Speed", 0, 10, 0.1, "°/s", "Movement below this speed gets smaller")}
+        {slider("Gyro.SpeedDeadzone", "Gyro Speed Deadzone", 0, 5, 0.1, "°/s", "Movement below this speed is ignored")}
+        {toggle("Gyro.InvertX", "Invert X Output")}
+        {toggle("Gyro.InvertY", "Invert Y Output")}
+      </SubPage>
+    );
+
+  return (
+    <PanelSection>
+      {picker}
+      {toggle("Gyro.Enabled", "Enable Gyro")}
+      <Opener label="Gyro Button(s)" value={namesOf(buttons) || "Always On"} onOpen={chooseButtons} />
+      <PanelSectionRow>
+        <SliderField
+          label="Gyro Sensitivity"
+          value={speed}
+          min={0.5}
+          max={8}
+          step={0.1}
+          valueSuffix="×"
+          showValue
+          onChange={(v) => setSpeed(v, faster)}
+        />
+      </PanelSectionRow>
+      <Opener label="Advanced" focused={lastPage === "advanced"} onOpen={() => open("advanced")} />
+    </PanelSection>
   );
 }
 
