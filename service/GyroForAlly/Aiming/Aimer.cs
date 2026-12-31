@@ -1,13 +1,17 @@
+using GyroForAlly.Cameras;
+
 namespace GyroForAlly.Aiming;
 
-/// <summary>Moves the mouse for the game in front, if there are settings for it.</summary>
-sealed class Aimer(Func<int> gameInFront, Games games, Func<VirtualMouse> createMouse) : IDisposable
+/// <summary>Turns the camera of the game in front, if there are settings for it.</summary>
+sealed class Aimer(Func<int> gameInFront, Games games, Func<VirtualMouse> createMouse, Func<int, GameCamera?>? cameraFor = null) : IDisposable
 {
+    readonly Func<int, GameCamera?> cameraFor = cameraFor ?? GameCamera.For;
     readonly Dictionary<string, Motion> motions = [];
     Aim aim = new();
     string? lastDevice;
     int lastGame;
     int failedGame;
+    GameCamera? camera;
     VirtualMouse? mouse;
 
     /// <summary>
@@ -21,9 +25,20 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<VirtualMouse> create
         var seconds = motion.Take(sample);
 
         var game = gameInFront();
+        if (game != lastGame)
+            camera = cameraFor(game);
         if (game != lastGame || device != lastDevice)
             (aim, lastGame, lastDevice) = (new(), game, device);
-        if (games.For(game) is not { } settings || !HasMouse())
+        if (games.For(game) is not { } settings)
+            return false;
+        if (settings.Camera == CameraWay.Game && camera is not null)
+        {
+            // NOTE: no mouse as a way out. The two have different speeds, and changing between them in a fight is worse than a pause.
+            if (seconds > 0 && aim.Turn(motion, pad, seconds, settings) is { } turn)
+                camera.Turn(turn.X, turn.Y);
+            return true;
+        }
+        if (!HasMouse())
             return false;
         if (seconds > 0)
         {

@@ -19,6 +19,20 @@ sealed class Aim
     /// <summary>Mouse counts to the right and down.</summary>
     public (int Right, int Down) Take(Motion motion, Pad pad, float seconds, GameSettings settings)
     {
+        if (Turn(motion, pad, seconds, settings) is not { } turn)
+        {
+            rest = default;
+            return default;
+        }
+        rest += new Vector2(turn.X, -turn.Y) * settings.MouseCountsPerDegree;
+        var (right, down) = ((int)rest.X, (int)rest.Y);
+        rest -= new Vector2(right, down);
+        return (right, down);
+    }
+
+    /// <summary>Degrees of the camera to the right and up. Null while the gyro is off.</summary>
+    public Vector2? Turn(Motion motion, Pad pad, float seconds, GameSettings settings)
+    {
         var turning = motion.PlayerSpace(settings.YawRelaxFactor);
         if (settings.InvertX)
             turning.X = -turning.X;
@@ -27,14 +41,10 @@ sealed class Aim
         var camera = Camera(turning, seconds, settings) * (1 - Damping(pad, seconds) * Math.Clamp(settings.TriggerDamping / 100, 0, 1));
         if (!IsOn(pad, settings))
         {
-            smooth = rest = default;
-            return default;
+            smooth = default;
+            return null;
         }
-
-        rest += new Vector2(camera.X, -camera.Y) * seconds * settings.MouseCountsPerDegree;
-        var (right, down) = ((int)rest.X, (int)rest.Y);
-        rest -= new Vector2(right, down);
-        return (right, down);
+        return camera * seconds;
     }
 
     /// <summary>Degrees per second of the camera for those of the hands.</summary>

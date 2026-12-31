@@ -10,6 +10,15 @@ enum GyroMode
     Toggle,
 }
 
+enum CameraWay
+{
+    /// <summary>By moving a mouse. Works in every game that takes one.</summary>
+    Mouse,
+
+    /// <summary>By turning the camera in the game's memory. Only in games we know, see <see cref="Cameras.GameCamera"/>.</summary>
+    Game,
+}
+
 /// <summary>How the gyro aims in one game. The file has the same names as the mod's own, so that values can be copied.</summary>
 sealed record GameSettings
 {
@@ -74,6 +83,7 @@ sealed record GameSettings
     /// <summary>The gyro rests while one of these is held, whatever the mode, to move the hands back.</summary>
     public Buttons PauseButton { get; init; }
     public float MouseCountsPerDegree { get; init; } = 10;
+    public CameraWay Camera { get; init; }
 
     /// <summary>Throws a <see cref="FormatException"/> that says what is wrong.</summary>
     public static GameSettings Parse(string text)
@@ -97,11 +107,12 @@ sealed record GameSettings
             SmoothingTime = Number("Gyro.SmoothingTime", usual.SmoothingTime),
             SpeedDeadzone = Number("Gyro.SpeedDeadzone", usual.SpeedDeadzone),
             TriggerDamping = Number("Gyro.TriggerDamping", usual.TriggerDamping),
-            Mode = ModeNamed(values.GetValueOrDefault("Button.Mode", nameof(GyroMode.WhileHeld))),
+            Mode = Named<GyroMode>("Mode", values.GetValueOrDefault("Button.Mode", nameof(GyroMode.WhileHeld))),
             Button = ButtonsNamed(values.GetValueOrDefault("Button.Button", "lefttrigger")),
             AimOnly = Number("Button.AimOnly", 0) != 0,
             PauseButton = ButtonsNamed(values.GetValueOrDefault("Button.PauseButton", "")),
             MouseCountsPerDegree = Number("Output.MouseCountsPerDegree", usual.MouseCountsPerDegree),
+            Camera = Named<CameraWay>("Camera", values.GetValueOrDefault("Output.Camera", nameof(CameraWay.Mouse))),
         };
         if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
             throw new FormatException("Button is empty");
@@ -139,6 +150,7 @@ sealed record GameSettings
             new("Button.AimOnly", Word(AimOnly)),
             new("Button.PauseButton", Word(PauseButton)),
             new("Output.MouseCountsPerDegree", Word(MouseCountsPerDegree)),
+            new("Output.Camera", Camera.ToString()),
         ];
 
     static string Word(bool value) => value ? "1" : "0";
@@ -149,8 +161,9 @@ sealed record GameSettings
     static string Word(Buttons buttons) =>
         string.Join(',', buttonNames.Where(entry => buttons.HasFlag(entry.Value)).DistinctBy(entry => entry.Value).Select(entry => entry.Key));
 
-    static GyroMode ModeNamed(string name) =>
-        Enum.TryParse<GyroMode>(name, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : throw new FormatException($"unknown Mode: {name}");
+    static T Named<T>(string setting, string name)
+        where T : struct, Enum =>
+        Enum.TryParse<T>(name, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : throw new FormatException($"unknown {setting}: {name}");
 
     static Buttons ButtonsNamed(string names)
     {

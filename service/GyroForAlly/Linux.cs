@@ -47,6 +47,26 @@ static unsafe partial class Linux
                 throw Error("write");
     }
 
+    /// <summary>False when the other program does not have that memory, or is gone.</summary>
+    public static bool TryReadMemory(int process, nuint address, Span<byte> answer)
+    {
+        fixed (byte* start = answer)
+        {
+            var (here, there) = (new Piece(start, answer.Length), new Piece((byte*)address, answer.Length));
+            return process_vm_readv(process, &here, 1, &there, 1, 0) == answer.Length;
+        }
+    }
+
+    /// <summary>False when the other program does not have that memory, or is gone.</summary>
+    public static bool TryWriteMemory(int process, nuint address, ReadOnlySpan<byte> data)
+    {
+        fixed (byte* start = data)
+        {
+            var (here, there) = (new Piece(start, data.Length), new Piece((byte*)address, data.Length));
+            return process_vm_writev(process, &here, 1, &there, 1, 0) == data.Length;
+        }
+    }
+
     /// <summary>Asks a program to stop.</summary>
     public static void End(int process) => _ = kill(process, Terminate);
 
@@ -80,6 +100,13 @@ static unsafe partial class Linux
             watch.Happened = 0;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    readonly struct Piece(byte* start, int length)
+    {
+        readonly byte* start = start;
+        readonly nuint length = (nuint)length;
+    }
+
     static int Open(string path, int flags)
     {
         var handle = open(path, flags | CloseOnExec);
@@ -107,6 +134,12 @@ static unsafe partial class Linux
 
     [LibraryImport("libc", SetLastError = true)]
     private static partial int ioctl(int handle, nuint request, byte* data);
+
+    [LibraryImport("libc")]
+    private static partial nint process_vm_readv(int process, Piece* here, nuint hereCount, Piece* there, nuint thereCount, nuint flags);
+
+    [LibraryImport("libc")]
+    private static partial nint process_vm_writev(int process, Piece* here, nuint hereCount, Piece* there, nuint thereCount, nuint flags);
 
     [LibraryImport("libc", SetLastError = true)]
     private static partial int poll(Watch* watches, nuint count, int milliseconds);

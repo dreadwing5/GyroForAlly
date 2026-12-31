@@ -18,3 +18,12 @@ Steam gives the game a normal Xbox pad, and that has no gyro. So the gyro takes 
 **Testing.** `gyro-for-ally fake --yaw 20` takes the service's place and pretends to turn the device. The plugin starts the service again within two seconds. `tools/remote/` starts the game, takes screenshots and keeps a save for testing.
 
 The plugin is in `~/homebrew/plugins/gyro-for-ally` on the Ally, and its log in `~/homebrew/logs/gyro-for-ally`. When something breaks, look in the [problem log](problems.md).
+
+## Tomb Raider's camera
+
+With `Camera=Game` under `[Output]`, the service turns the camera in the game's memory (`service/GyroForAlly/Cameras`). Linux lets a program read and write another one of the same user.
+
+- The fixed pointer to the camera manager is found by the code that uses it, the camera classes by their names. In the Steam version these are `012D5A10`, `00D8AD68` (`ExplorationCameraController`) and `00D8AFF8` (`AimCameraController`).
+- The manager has up to 150 owners from `+BC20`, each `CF0` long, and their number at `+850C4`. An owner has five lists from `+BD0`, each `10` long: the number of entries, then at `+8` where they are. An entry is `1C0` long, with the camera at `+1C`.
+- A camera has the yaw at `+D38` and the pitch at `+D50` when it follows Lara, and at `+7F8` and `+810` when she aims. Both are in radians. The yaw gets smaller to the right, the pitch larger down.
+- `gyro-for-ally camera 203160` shows them live.

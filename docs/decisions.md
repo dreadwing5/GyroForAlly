@@ -2,6 +2,8 @@
 
 The choices that still matter, newest first. Older versions of this file are in git.
 
+**Turning the camera inside the game (2027-01-01).** Steam's gyro moves a mouse as well as ours does, so a mouse alone is no reason for this plugin. The service can now also turn Tomb Raider's camera by writing to the game's memory from outside. No mod is loaded, no file of the game changes, and all of it is C#. The price: every game needs its own work, and it may only be used in single-player games. Which two classes hold the angles, and where in them, we learned from [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard. Its code is GPL and ours is MIT, so none of it is copied: we take the facts, check them in the game's own program, and write the rest ourselves.
+
 **One Decky plugin (2026-12-31).** The plugin carries the gyro service and runs it, so an install is one ZIP with no terminal or password. The price is that there is no gyro without Decky.
 
 **8BitDo on its own branch (2026-12-31).** It needs a udev rule that only root can install, which would spoil the simple install. The code is on `feature/8bitdo` until we decide how to support other controllers.

@@ -8,10 +8,11 @@
 - 1.0.0 is on GitHub. The ZIP comes from `tools/build.sh`.
 - The menu and the button page, over the running game (pressed by a script so far).
 - The all-in-one plugin: the owner installed the ZIP in Decky on 2026-12-31 with Tomb Raider open, and the service started and found the controls.
-- All 65 tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to a mouse. The delay there is under 0.1 ms.
+- All 75 tests. They compare the maths with the first version over 362,000 recorded readings, and run a made-up Deck through the kernel to a mouse. The delay there is under 0.1 ms.
 
 ## Not tested
 
+- `Camera=Game` in Tomb Raider (branch `feature/camera`): the addresses fit the program file, and the tests pass with a made-up game. The running game has not been tried.
 - Aiming in a game with slowing down while shooting, the dead zone and the pause button.
 - Any device other than the owner's Ally.
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using GyroForAlly;
 using GyroForAlly.Aiming;
+using GyroForAlly.Cameras;
 
 const string Usage = """
     gyro-for-ally serve [--port N]            aim in the games that have settings in ~/.config/gyro-for-ally/games,
@@ -16,6 +17,8 @@ const string Usage = """
     gyro-for-ally settings <game>             its settings, as JSON
                     [--new]                make the file first, if there is none
                     [Gyro.InvertY=1 ...]   change these; the game takes them at once
+    gyro-for-ally camera <game>               show where the game's camera looks, until stopped
+                    [--turn <right> <up>]  turn it by so many degrees first
     gyro-for-ally record <file>               write down what the controller sends until stopped
     gyro-for-ally drive                       do what stdin says, line by line:
                                            turn <right> <up> <seconds>, mouse <right> <down> <seconds>,
@@ -50,6 +53,8 @@ try
         case ["settings", .. var rest]:
             SettingsCommand.Run(rest, Games.UsualFolder, Console.Out);
             return 0;
+        case ["camera", var number, .. var rest]:
+            return CameraCommand.Run(number, rest, Console.Out, stop.Token);
         case ["record", var path]:
             return Recorder.Run(path, stop.Token);
         case ["drive"]:
