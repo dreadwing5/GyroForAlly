@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. Those of 2026-11-24 were written down later, from the notes and the code.
 
+## 2026-12-31: Our own gyro, although Steam has one
+
+**Decision.** Go on with our own gyro on Linux. No Windows version for now, and the name `linux-gyro` can stay.
+
+**Why.** The owner knows Steam's gyro and says it does not feel good. Steam Input, OpenController, Keymasq, padctl and JoyShockMapper do much of the same, so the feel is what this project is for. Windows is well served by JoyShockMapper.
+
+**Trade-off.** We keep up something that exists elsewhere in other forms.
+
+**Revisit when** Steam's gyro feels as good to the owner, or they want an easier program for Windows.
+
 ## 2026-12-31: The service aims, with a file for each game
 
 **Decision.** The motion service does the aiming itself and moves a virtual mouse, in every game that has a settings file. The mod stays for Tomb Raider until the owner has tried both.
@@ -10,7 +20,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** It needs games that take mouse movement while a pad is in use. The game in front is only known in Gaming Mode. The maths exists twice, in C++ and in C#; the tests compare the two.
 
-**Revisit when** a game refuses the mouse, or Steam Input's own gyro turns out to feel as good.
+**Revisit when** a game refuses the mouse.
 
 ## 2026-12-31: The motion service in C#
 
