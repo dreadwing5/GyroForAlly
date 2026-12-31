@@ -36,7 +36,7 @@ It works by moving a virtual mouse, so any shooter that accepts a mouse should w
 The plugin has no access to the game itself, and that has a price:
 
 - **Flick stick:** not supported.
-- **Different settings for aiming and looking around**, like PUBG Mobile has: not yet. One set of settings covers the whole game.
+- **Different settings for aiming and looking around**, like Call of Duty: Mobile has: not yet. One set of settings covers the whole game.
 - **Zoom:** it can't tell when you look through a scope, so it won't slow down for you.
 - **Some games only take a mouse while you aim.** Tomb Raider is one, so there's no gyro while you run around.
 
