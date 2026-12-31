@@ -16,6 +16,8 @@ sealed class ProcessMemory(int process, uint start) : GameMemory
 
     public override bool TryWrite(uint address, ReadOnlySpan<byte> data) => Linux.TryWriteMemory(process, address, data);
 
+    public override bool TryWriteCode(uint address, byte value) => Linux.TryWriteCode(process, address, [value]);
+
     /// <summary>Null when the game does not run, or has not got far enough yet.</summary>
     public static ProcessMemory? Find(string program)
     {

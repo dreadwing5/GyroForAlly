@@ -67,6 +67,21 @@ static unsafe partial class Linux
         }
     }
 
+    /// <summary>Changes a program's own code, which no other way of writing may touch. Its file stays as it is: Linux gives that program a copy of the page.</summary>
+    public static bool TryWriteCode(int process, nuint address, ReadOnlySpan<byte> data)
+    {
+        try
+        {
+            using var memory = File.OpenHandle($"/proc/{process}/mem", FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            RandomAccess.Write(memory, data, (long)address);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Asks a program to stop.</summary>
     public static void End(int process) => _ = kill(process, Terminate);
 

@@ -13,6 +13,7 @@
 ## Not tested
 
 - `Camera=Game` in Tomb Raider (branch `feature/camera`): the addresses fit the program file, and the tests pass with a made-up game. The running game has not been tried.
+- `gyro-for-ally mouse 203160 on` (same branch) makes Tomb Raider take the mouse while Lara walks, so Steam's gyro turns the camera there too. The three places are found in the real program file and the tests pass. Next: try it in the running game. If it feels good, it replaces `Camera=Game`, and the plugin does it by itself when the game starts.
 - Aiming in a game with slowing down while shooting, the dead zone and the pause button.
 - Any device other than the owner's Ally.
 

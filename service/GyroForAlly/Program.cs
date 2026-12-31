@@ -19,6 +19,7 @@ const string Usage = """
                     [Gyro.InvertY=1 ...]   change these; the game takes them at once
     gyro-for-ally camera <game>               show where the game's camera looks, until stopped
                     [--turn <right> <up>]  turn it by so many degrees first
+    gyro-for-ally mouse <game> [on|off]       let the game take the mouse at any time, until it ends
     gyro-for-ally record <file>               write down what the controller sends until stopped
     gyro-for-ally drive                       do what stdin says, line by line:
                                            turn <right> <up> <seconds>, mouse <right> <down> <seconds>,
@@ -55,6 +56,8 @@ try
             return 0;
         case ["camera", var number, .. var rest]:
             return CameraCommand.Run(number, rest, Console.Out, stop.Token);
+        case ["mouse", var number, .. var rest]:
+            return CameraCommand.RunMouse(number, rest, Console.Out);
         case ["record", var path]:
             return Recorder.Run(path, stop.Token);
         case ["drive"]:

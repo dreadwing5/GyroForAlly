@@ -27,3 +27,15 @@ With `Camera=Game` under `[Output]`, the service turns the camera in the game's 
 - The manager has up to 150 owners from `+BC20`, each `CF0` long, and their number at `+850C4`. An owner has five lists from `+BD0`, each `10` long: the number of entries, then at `+8` where they are. An entry is `1C0` long, with the camera at `+1C`.
 - A camera has the yaw at `+D38` and the pitch at `+D50` when it follows Lara, and at `+7F8` and `+810` when she aims. Both are in radians. The yaw gets smaller to the right, the pitch larger down.
 - `gyro-for-ally camera 203160` shows them live.
+
+### Tomb Raider and the mouse
+
+The game notes at `00F022D0` whether it is played with mouse and keyboard. While Lara aims, the camera takes the mouse in any case. While she walks, it adds the mouse to the stick only if that note is 1, and with a controller it is 0. `gyro-for-ally mouse 203160 on` changes one byte at each of three places in memory (`service/GyroForAlly/Cameras/TombRaiderMouse.cs`):
+
+| Address | Byte | Then |
+|---|---|---|
+| `00919A2C` | `2C` to `00` | walking takes the mouse left and right |
+| `00919108` | `2C` to `00` | walking takes the mouse up and down |
+| `0054AABA` | `75` to `EB` | a fast mouse (more than 30 counts at once) or a click no longer changes the button pictures to keys |
+
+`off` puts them back, and so does the end of the game.

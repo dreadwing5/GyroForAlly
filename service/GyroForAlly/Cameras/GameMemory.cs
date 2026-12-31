@@ -13,6 +13,9 @@ abstract class GameMemory
 
     public abstract bool TryWrite(uint address, ReadOnlySpan<byte> data);
 
+    /// <summary>For the game's own code, which <see cref="TryWrite(uint, ReadOnlySpan{byte})"/> cannot change.</summary>
+    public abstract bool TryWriteCode(uint address, byte value);
+
     public bool TryRead<T>(uint address, out T value)
         where T : unmanaged
     {

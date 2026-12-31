@@ -167,6 +167,8 @@ public sealed class TombRaiderCameraTests
             return true;
         }
 
+        public override bool TryWriteCode(uint address, byte value) => TryWrite(address, [value]);
+
         void AddClass(string className, uint name, uint description, uint functions)
         {
             Encoding.ASCII.GetBytes($".?AV{className}@@").CopyTo(bytes, name);

@@ -48,9 +48,9 @@ sealed class ProgramImage
     }
 
     /// <summary>Where these bytes are, null for any. Null when they are not there.</summary>
-    public int? IndexOf(ReadOnlySpan<byte?> wanted)
+    public int? IndexOf(ReadOnlySpan<byte?> wanted, int from = 0)
     {
-        for (var i = 0; i <= bytes.Length - wanted.Length; i++)
+        for (var i = from; i <= bytes.Length - wanted.Length; i++)
         {
             var same = true;
             for (var k = 0; same && k < wanted.Length; k++)
@@ -59,6 +59,14 @@ sealed class ProgramImage
                 return i;
         }
         return null;
+    }
+
+    /// <summary>The address of the only place with these bytes. Null when there is none, or more than one.</summary>
+    public uint? AddressOfOnly(ReadOnlySpan<byte?> wanted)
+    {
+        if (IndexOf(wanted) is not { } index || IndexOf(wanted, index + 1) is not null)
+            return null;
+        return start + (uint)index;
     }
 
     public uint ReadAt(int index) => BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(index));
