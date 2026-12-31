@@ -16,6 +16,10 @@ controls() {
         org.shadowblip.Input.CompositeDevice SetTargetDevices as 3 "$1" keyboard mouse
 }
 
+# Gyro4All switches its gyro off when the game brings a Visual C++ library older than 14.40. Without these two the game
+# takes Proton's own.
+OLD=("$GAME/msvcp140.dll" "$GAME/vcruntime140.dll")
+
 swap() { if [ -e "$1" ]; then mv "$1" "$2"; fi; }
 
 case "${1:-}" in
@@ -29,15 +33,17 @@ on)
     if [ -d "$KEPT" ]; then cp "$KEPT"/*.ini "$GAME/Gyro4All/"; fi
     cp "$from/winmm.dll" "$GAME/gyro4all.asi"
     swap "$MOD" "$MOD.off"
-    swap "$OURS" "$OURS.off" ;;
+    swap "$OURS" "$OURS.off"
+    for f in "${OLD[@]}"; do swap "$f" "$f.off"; done ;;
 off)
     closed
     if compgen -G "$GAME/Gyro4All/*.ini" >/dev/null; then mkdir -p "$KEPT" && cp "$GAME"/Gyro4All/*.ini "$KEPT/"; fi
     rm -rf "$GAME/gyro4all.asi" "$GAME/Gyro4All"
     swap "$MOD.off" "$MOD"
     swap "$OURS.off" "$OURS"
+    for f in "${OLD[@]}"; do swap "$f.off" "$f"; done
     controls deck-uhid ;;
 status) ;;
 *) sed -n '2,3s/^# //p' "$0"; exit 2 ;;
 esac
-for f in "$GAME/gyro4all.asi" "$MOD" "$OURS"; do if [ -e "$f" ]; then echo "on:  $(basename "$f")"; else echo "off: $(basename "$f")"; fi; done
+for f in "$GAME/gyro4all.asi" "$MOD" "$OURS" "${OLD[@]}"; do if [ -e "$f" ]; then echo "on:  $(basename "$f")"; else echo "off: $(basename "$f")"; fi; done
