@@ -2,7 +2,7 @@
 
 Today the plugin moves a mouse and knows nothing about the game. This plan adds what Call of Duty: Mobile and Fortnite do with a gyro. Some of it works from outside the game. For the rest, a mod can be switched on for a game.
 
-Nothing here is built yet.
+This is only a plan. Nothing here is built yet.
 
 ## What we want
 
@@ -46,6 +46,10 @@ Push the right stick in a direction and you face that way. Roll it to keep turni
 
 **Camera** is Mouse or Gyro4All, chosen for each game. Mouse stays the default. A mod only shows up for games it is known to work in.
 
+![Choosing the camera, installing the mod, and the message after a game update](mods/camera.png)
+
+The game has to be closed to switch. If it's running, the panel asks you to close it first.
+
 ## Step 1: Free Roam and Aiming
 
 No mod needed.
@@ -79,7 +83,6 @@ If A fails, we try B. If B fails too, the plugin stays with the mouse and Step 1
 - Each mod gets a folder in `mods/` that says which games it fits, which files go where and which launch options it needs.
 - The plugin downloads Gyro4All from its own release page and compares the checksum. Tomb Raider also needs an ASI loader, from its own page.
 - Before anything changes, the original files are backed up. Switching back to Mouse restores them exactly.
-- It only installs or removes while the game is closed.
 - If a game update breaks the mod, the panel says so and offers Mouse.
 
 **Done when** switching there and back leaves the game folder the same, file by file.
