@@ -1,6 +1,6 @@
 # Linux Gyro
 
-Gyro aiming for shooters on Linux: a service that reads the gyro and moves a virtual mouse, with a settings file for each game. Read `docs/status.md` first: it says what works, what is open and what to do next. `docs/how-it-works.md` has the parts and every trap found so far; read it before touching input or Wine. `docs/decisions.md` says why things are so.
+Gyro aiming for shooters on Linux: a service that reads the gyro and moves a virtual mouse, with a settings file for each game. Read `docs/status.md` first: it says what works, what is open and what to do next. `docs/how-it-works.md` has the parts, `docs/problems.md` every problem so far with its cause and fix; read both before touching input or Wine. `docs/decisions.md` says why things are so.
 
 ## Two computers
 
@@ -27,11 +27,11 @@ Run `diff` before `push`, in case something was changed on the Ally.
 - The owner is playing on that machine. Never stop the game without asking: `game.sh stop` loses everything since the last checkpoint.
 - Never take the camera or pause the gyro while the owner plays. On 2026-12-31 a waiting test started in the middle of a fight. Tests in a game use `linux-gyro drive --while-held`, and are started only after the owner has said, just then, that they are ready.
 - The files in `~/.config/linux-gyro/games` on the Ally hold the owner's own tuning. Show new values before saving over them.
-- Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read the traps in `docs/how-it-works.md` first.
+- Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read `docs/problems.md` first.
 - Only single-player games. No injected DLL or fake input in anything with anti-cheat.
 - The Pixel style is not used here.
 - Nothing personal in the repo: no addresses, account ids or network details. Use the `ally` alias.
-- Record trade-offs in `docs/decisions.md`, newest first. When something is learned the hard way, add it to `docs/how-it-works.md`, and keep `docs/status.md` true.
+- Record trade-offs in `docs/decisions.md`, newest first. When something is learned the hard way, add it to `docs/problems.md`: what was seen, the cause, the fix; and keep `docs/status.md` true.
 
 ## Check a change
 
