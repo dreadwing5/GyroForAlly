@@ -4,8 +4,8 @@ Every problem met so far: what it looked like, why, and what helped. Newest firs
 
 ## If the gyro stops
 
-1. `tools/remote/game.sh status`: is the service active?
-2. `journalctl --user -u gyro-for-ally -n 20`: is a controller found and in use?
+1. `tools/remote/game.sh status`: is the service running?
+2. `tools/remote/game.sh log`: is a controller found and in use?
 3. Is there a line `game <number>` for the game in front? If not, its file in `~/.config/gyro-for-ally/games` is missing, or it is not Gaming Mode.
 4. Which controller does the Ally pretend to be? `grep gamepad_profile_target ~/.local/share/opengamepadui/settings.cfg` should say `deck-uhid`. If it was changed while the game ran, close the game and start it again.
 5. Is the trigger really held? In Tomb Raider the camera takes the mouse only while Lara aims.

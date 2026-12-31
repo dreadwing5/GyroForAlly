@@ -32,6 +32,7 @@ Run `diff` before `push`, in case something was changed on the Ally.
 - Never edit the Proton prefix registry or Steam's files while the game or Steam runs. Read `docs/problems.md` first.
 - Only single-player games. No injected DLL or fake input in anything with anti-cheat.
 - The Pixel style is not used here.
+- Writing: short and plain, like a person. The README says what the app does and how to install it, nothing about folders, tools or SSH. No "this, not that". Docs hold only what somebody will need again.
 - Nothing personal in the repo: no addresses, account ids or network details. Use the `ally` alias.
 - Record trade-offs in `docs/decisions.md`, newest first. When something is learned the hard way, add it to `docs/problems.md`: what was seen, the cause, the fix; and keep `docs/status.md` true.
 

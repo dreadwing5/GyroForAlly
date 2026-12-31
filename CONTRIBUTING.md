@@ -4,14 +4,19 @@ Ideas, bugs and pull requests are welcome. For something big, [open an issue](ht
 
 ## Build it
 
-The motion service is written in C#. You need Linux, the .NET 10 SDK and gcc.
+You need Linux with the .NET 10 SDK, gcc, Node and pnpm. This makes the whole plugin, `build/GyroForAlly.zip`:
+
+```sh
+tools/build.sh
+```
+
+And this runs the tests:
 
 ```sh
 cd service
 dotnet tool restore
 GyroForAlly.Tests/Golden/make.sh
 dotnet test GyroForAlly.Tests
-dotnet publish GyroForAlly -c Release -o out
 ```
 
 `make.sh` lets the C++ maths of the first version work out the answers that the tests compare with.
