@@ -58,4 +58,4 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Why.** The owner's choice, after trying always on and the right trigger. The left trigger aims in this game.
 
-**Trade-off.** No gyro for looking around, unless another button or mode is chosen in the panel.
+**Trade-off.** No gyro for looking around. Another button or mode in the panel does not change that, because the game takes mouse movement only while aiming.

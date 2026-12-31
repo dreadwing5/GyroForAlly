@@ -70,6 +70,10 @@ Steam Input is on for both controllers.
 - A perfectly even turn can look like a controller at rest, and the automatic calibration would cancel it. Fake turns therefore ease in and out and carry a little noise.
 - Calibration is kept per controller, by the id the service sends.
 
+**The camera**
+- With a controller in use, Tomb Raider takes mouse movement only while Lara really aims. Without that nothing moves, neither from the mod nor from another mouse, although the log says `active=1`. So another gyro button, or always on, does not help for looking around.
+- `linux-gyro fake` holds the trigger for the mod only. To see the camera move, the owner must hold the real left trigger during the fake turn, about 4 s for each.
+
 **Gaming Mode**
 - `focus=1` in the mod's log does not mean that Tomb Raider is in front. With another game in front and Tomb Raider behind it, the log still said so. Take a screenshot before a test.
 

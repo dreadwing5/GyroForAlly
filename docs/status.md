@@ -13,19 +13,19 @@ Last checked on 2026-12-31, over SSH from the PC. Update this file when somethin
 
 The mod in the game folder is the build of 2026-11-24 17:57. Building this repo again gives the same file apart from 8 bytes, probably the time stamp and checksum, and exactly the same panel. Since then only a comment in the settings file it writes has changed.
 
+- **The whole way, in the game:** with the owner holding the left trigger, fake turns moved the camera, in Gaming Mode on 2026-12-31.
+
 ## Not tested
 
 - The C# service with a real 8BitDo: its buttons, and switching its motion sensor on again. Checked so far against recorded output of the Python one, and with a virtual sensor.
-- The camera moving from a fake turn. On the first try the game was behind the browser, and the mod only acts when the game is in front.
 - `game.sh stop`.
 - The panel as last installed (on/off switch, L4/R4 names, set by pressing a button): no reply about it is on record.
 
 ## Next
 
-1. **Finish the camera test.** The owner opens the game in front, with Lara standing still in an open area. Then on the Ally: `shot.sh`, `linux-gyro fake --yaw 20`, `shot.sh`, and compare.
-2. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10, and the owner's sensitivity is 5.8 while the panel's slider ends at 6. Find the number at which sensitivity 1.0 turns the camera 1:1, then scale the sensitivity down so that it feels the same.
-3. **Decide about other games.** The owner asked "why can't we make the plugin generic so that it will work with other games?". The answer is lost. The motion service, the gyro maths and the panel hardly depend on the game; the loader's DLL name, the output scale, the app id and the names do.
-4. **Camera hook** (`InstallCameraHook` in `src/main.cpp`, an empty TODO): turn the camera directly instead of moving the mouse. Find the camera yaw with PINCE, confirm it in Ghidra, hook it with MinHook. Only worth it if the mouse way falls short.
+1. **Calibrate the output.** `MouseCountsPerDegree` is still the first guess of 10, and the owner's sensitivity is 5.8 while the panel's slider ends at 6. A turn meant to be 29° moved the camera only about half as far, estimated from screenshots. Measure it with a full circle while the owner holds the left trigger, then change both numbers so that it feels the same. Ask before saving them.
+2. **Decide about other games.** The owner asked "why can't we make the plugin generic so that it will work with other games?". The answer is lost. The motion service, the gyro maths and the panel hardly depend on the game; the loader's DLL name, the output scale, the app id and the names do.
+3. **Camera hook** (`InstallCameraHook` in `src/main.cpp`, an empty TODO): turn the camera directly instead of moving the mouse. Find the camera yaw with PINCE, confirm it in Ghidra, hook it with MinHook. It would also let the gyro look around without aiming, which the mouse way cannot do.
 
 ## How it came about
 
