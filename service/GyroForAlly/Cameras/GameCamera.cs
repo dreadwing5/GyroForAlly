@@ -26,7 +26,14 @@ abstract class GameCamera
     public abstract bool Turn(float right, float up);
 
     /// <summary>What the player sees now. It is to be asked again and again: the answer is about the time since the last call.</summary>
-    public abstract View Watch();
+    /// <param name="keepsTarget">What is in the middle of the screen stays there when the player starts or stops aiming, as far as the game's camera allows.</param>
+    public abstract View Watch(bool keepsTarget);
+
+    /// <summary>0.5 when everything looks twice as big as usual, 1 without zoom. As of the last <see cref="Watch"/>.</summary>
+    public virtual float Zoom => 1;
+
+    /// <summary>Nobody watches any more, so the player's next aim is as the game makes it.</summary>
+    public virtual void Rest() { }
 
     /// <summary>For tests and for finding out what a new version of the game changed.</summary>
     public abstract IEnumerable<string> Describe();

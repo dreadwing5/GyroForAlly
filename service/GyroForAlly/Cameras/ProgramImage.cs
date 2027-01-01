@@ -83,6 +83,9 @@ sealed class ProgramImage
 
     public ReadOnlySpan<byte> At(uint address, int length) => bytes.AsSpan((int)(address - start), length);
 
+    /// <summary>The function that the call at this place calls.</summary>
+    public uint Target(int call) => unchecked(start + (uint)call + 5 + ReadAt(call + 1));
+
     public uint ReadAt(int index) => BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(index));
 
     int? IndexOf(ReadOnlySpan<byte> wanted) => bytes.AsSpan().IndexOf(wanted) is >= 0 and var index ? index : null;

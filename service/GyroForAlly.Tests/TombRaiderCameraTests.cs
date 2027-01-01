@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Text;
 using GyroForAlly.Aiming;
 using GyroForAlly.Cameras;
@@ -68,20 +69,235 @@ public sealed class TombRaiderCameraTests
     {
         using var game = new TinyGame();
         var camera = game.Camera();
-        camera.Watch();
-        Assert.Equal(View.Nothing, camera.Watch());
+        camera.Watch(keepsTarget: true);
+        Assert.Equal(View.Nothing, camera.Watch(keepsTarget: true));
         game.Update(0);
-        Assert.Equal(View.Walking, camera.Watch());
+        Assert.Equal(View.Walking, camera.Watch(keepsTarget: true));
         game.Update(0);
         game.Update(1);
-        Assert.Equal(View.Aiming, camera.Watch());
+        Assert.Equal(View.Aiming, camera.Watch(keepsTarget: true));
         for (var i = 0; i < 4; i++)
         {
             Thread.Sleep(50);
-            camera.Watch();
+            camera.Watch(keepsTarget: true);
         }
-        Assert.Equal(View.Nothing, camera.Watch()); // NOTE: the game is in its menu
+        Assert.Equal(View.Nothing, camera.Watch(keepsTarget: true)); // NOTE: the game is in its menu
         Assert.Equal(0, game.Update(0).Yaw);
+    }
+
+    [WithTinyGame]
+    public void TheNewCameraCountsWhileThePictureGoesOver()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        camera.Turn(0, 0);
+        Assert.Equal(View.Walking, See(0));
+        Assert.Equal(View.Aiming, See(0, 1));
+        Assert.Equal(View.Aiming, See(0, 1));
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(View.Aiming, See(1));
+        Assert.Equal(View.Walking, See(0, 1));
+        Assert.Equal(View.Walking, See(0, 1));
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(View.Walking, See(0));
+        Assert.Equal(View.Aiming, See(0, 3));
+
+        View See(params byte[] cameras)
+        {
+            Thread.Sleep(30);
+            camera.Turn(0, 0);
+            Assert.All(cameras, number => game.Update(number));
+            return camera.Watch(keepsTarget: true);
+        }
+    }
+
+    [WithTinyGame]
+    public void KnowsTheZoom()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        camera.Turn(0, 0);
+        game.Update(0);
+        camera.Watch(keepsTarget: false);
+        Assert.Equal(1, camera.Zoom);
+        foreach (var (degrees, expected) in new[] { (55f, 1f), (35, 0.606f), (29.17f, 0.5f), (80, 1), (0, 1) })
+        {
+            game.Zoom(1, degrees);
+            game.Update(1);
+            camera.Watch(keepsTarget: false);
+            Assert.Equal(expected, camera.Zoom, 0.001f);
+        }
+    }
+
+    [WithTinyGame]
+    public void AsksHowFarTheTargetIs()
+    {
+        using var game = new TinyGame();
+        var scene = new Scene(game, yaw: MathF.PI, pitch: 0, distance: 2500); // NOTE: along the second axis, so that the first is to the right
+        scene.Walk(4);
+        var (times, world, mask, ignored, from, to) = game.Asked();
+        Assert.InRange(times, 2u, 4u);
+        Assert.Equal((0x500777u, 0x2C18C7u, 0x600000u + Scene.Lara * 0xD0), (world, mask, ignored));
+        Assert.True(Vector3.Distance(Scene.LaraPlace + new Vector3(18, 0, 121), from) < 0.1f, $"{from}");
+        Assert.True(Vector3.Distance(Scene.LaraPlace + new Vector3(18, 10000, 121), to) < 0.1f, $"{to}");
+    }
+
+    [WithTinyGame]
+    public void TheTargetStaysWhereItIsWhenLaraAims()
+    {
+        foreach (var distance in new[] { 200f, 500, 2000, 10000 })
+        foreach (var (yaw, pitch) in new[] { (0.5f, 0f), (4f, 0.3f), (6.2f, -0.6f) })
+        {
+            using var game = new TinyGame();
+            var scene = new Scene(game, yaw, pitch, distance);
+            scene.Walk(6);
+            var target = scene.Target(0);
+            scene.Aim(1, updates: 2);
+            Assert.True(scene.Miss(1, target) < 0.5f, $"{distance} cm away, {yaw} {pitch}: {scene.Miss(1, target)} cm beside");
+
+            // And back, after Lara has aimed at something else.
+            scene.Camera.Turn(20, 3);
+            scene.Aim(1, updates: 6, wait: 30);
+            target = scene.Target(1);
+            scene.Walk(2);
+            Assert.True(scene.Miss(0, target) < 0.5f, $"{distance} cm away, {yaw} {pitch}: {scene.Miss(0, target)} cm beside on the way back");
+        }
+    }
+
+    [WithTinyGame]
+    public void AimingAgainAndAgainDoesNotMoveTheView()
+    {
+        using var game = new TinyGame();
+        var scene = new Scene(game, yaw: 2, pitch: 0.1f, distance: 400);
+        scene.Walk(6);
+        var (yaw, pitch) = scene.Direction(0);
+        for (var i = 0; i < 5; i++)
+        {
+            scene.Aim((byte)(i % 2 * 2 + 1), updates: 6, wait: 30);
+            scene.Walk(6, wait: 30);
+        }
+        Assert.Equal(yaw, scene.Direction(0).Yaw, 0.002f);
+        Assert.Equal(pitch, scene.Direction(0).Pitch, 0.002f);
+    }
+
+    [WithTinyGame]
+    public void LearnsHowHighTheAimingCameraIs()
+    {
+        using var game = new TinyGame();
+        var scene = new Scene(game, yaw: 1, pitch: 0, distance: 500) { AimingHeight = 130 };
+        foreach (byte camera in new byte[] { 1, 3 })
+        {
+            scene.Walk(6, wait: 30);
+            var target = scene.Target(0);
+            scene.Aim(camera, updates: 2);
+            Assert.InRange(scene.Miss(camera, target), camera == 1 ? 10 : 0, camera == 1 ? 20 : 0.5f);
+            scene.Aim(camera, updates: 6, wait: 30);
+        }
+    }
+
+    [WithTinyGame]
+    public void LeavesTheAimAloneWhenItShould()
+    {
+        foreach (var why in new[] { "switched off", "nobody watches", "a menu between", "no world" })
+        {
+            using var game = new TinyGame();
+            var scene = new Scene(game, yaw: 1, pitch: 0, distance: 300) { KeepsTarget = why != "switched off" };
+            if (why == "no world")
+                game.Put(0x403004, [0, 0, 0, 0]);
+            scene.Walk(6);
+            if (why == "nobody watches")
+                scene.Camera.Rest();
+            if (why == "a menu between")
+                for (var i = 0; i < 4; i++)
+                {
+                    Thread.Sleep(50);
+                    scene.Camera.Watch(keepsTarget: true);
+                }
+            var (yaw, pitch) = scene.Direction(0);
+            game.Look(1, yaw, pitch);
+            game.Update(1);
+            scene.Camera.Turn(0, 0);
+            game.Update(1);
+            Assert.Equal((yaw, pitch), scene.Direction(1));
+        }
+    }
+
+    /// <summary>Lara with a camera that follows her and two that aim. Each circles around her at its own distance, as in the game, and starts out looking the way the last one did.</summary>
+    sealed class Scene
+    {
+        public const uint Lara = 3;
+        public static readonly Vector3 LaraPlace = new(1000, 2000, 50);
+
+        readonly TinyGame game;
+        readonly float distance;
+        byte last;
+
+        public TombRaiderCamera Camera { get; }
+        public float AimingHeight { get; init; } = 146;
+        public bool KeepsTarget { get; init; } = true;
+
+        public Scene(TinyGame game, float yaw, float pitch, float distance)
+        {
+            (this.game, this.distance) = (game, distance);
+            Camera = game.Camera();
+            game.Place(Lara, LaraPlace);
+            game.Show(distance / 10000);
+            game.Look(0, yaw, pitch);
+            Camera.Turn(0, 0);
+        }
+
+        public void Walk(int updates, int wait = 0) => Run(0, updates, wait);
+
+        public void Aim(byte camera, int updates, int wait = 0) => Run(camera, updates, wait);
+
+        void Run(byte camera, int updates, int wait)
+        {
+            if (camera != last)
+                game.Look(camera, game.Direction(last).Yaw, game.Direction(last).Pitch);
+            last = camera;
+            for (var i = 0; i < updates; i++)
+            {
+                Thread.Sleep(wait);
+                game.Stand(camera, PlaceOf(camera), Lara);
+                game.Update(camera);
+                if (updates > 2)
+                    Camera.Watch(KeepsTarget);
+            }
+        }
+
+        public (float Yaw, float Pitch) Direction(byte camera) => game.Direction(camera);
+
+        /// <summary>What is in the middle of the screen.</summary>
+        public Vector3 Target(byte camera) => Beside(camera) + Forward(camera) * distance;
+
+        /// <summary>How far the camera looks past this point.</summary>
+        public float Miss(byte camera, Vector3 target) => Vector3.Cross(target - PlaceOf(camera), Forward(camera)).Length();
+
+        Vector3 Forward(byte camera)
+        {
+            var (yaw, pitch) = game.Direction(camera);
+            return new(MathF.Sin(yaw) * MathF.Cos(pitch), -MathF.Cos(yaw) * MathF.Cos(pitch), -MathF.Sin(pitch));
+        }
+
+        Vector3 Beside(byte camera)
+        {
+            var yaw = game.Direction(camera).Yaw;
+            var (right, height) = camera % 2 == 0 ? (18, 121) : (53, AimingHeight);
+            return LaraPlace + new Vector3(-MathF.Cos(yaw) * right, -MathF.Sin(yaw) * right, height);
+        }
+
+        Vector3 PlaceOf(byte camera) => Beside(camera) - Forward(camera) * (camera % 2 == 0 ? 160 : 100);
+    }
+
+    [WithTinyGame]
+    public void TakesTheGameBackFromAVersionWithItsFunctionsElsewhere()
+    {
+        using var game = new TinyGame();
+        game.Camera().Turn(0, 0);
+        game.Put(0x402244 + 16, [0x40, 0x12, 0x40, 0]); // NOTE: into our code, but not where a function of this version starts
+        game.Put(0x401130 + 0x1F0, [0xCC]);
+        game.Camera().Turn(0, 0);
+        Assert.Equal(1, game.Update(1).Calls);
     }
 
     [WithTinyGame]

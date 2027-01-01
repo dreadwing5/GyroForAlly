@@ -10,7 +10,7 @@ enum CrosshairShape
     CrossDot,
 }
 
-/// <summary>A sign in the middle of the screen, where Lara will aim. The panel draws it; the service only knows when. Lengths are in pixels of Steam's own screen.</summary>
+/// <summary>A sign in the middle of the screen, where Lara will aim. While she aims the game has its own. The panel draws it; the service only knows when. Lengths are in pixels of Steam's own screen.</summary>
 sealed record Crosshair
 {
     public CrosshairShape Shape { get; init; }
@@ -29,6 +29,6 @@ sealed record Crosshair
     /// <summary>A dark edge, to see it on snow.</summary>
     public bool Outline { get; init; } = true;
 
-    /// <summary>The game has its own while Lara aims.</summary>
-    public bool WhileAiming { get; init; }
+    /// <summary>The camera moves to the side when Lara starts to aim. This turns it, so that what was under the crosshair still is.</summary>
+    public bool KeepTarget { get; init; } = true;
 }

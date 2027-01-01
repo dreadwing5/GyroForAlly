@@ -1,9 +1,18 @@
 import { ButtonItem, DropdownItem, Field, Focusable, PanelSection, PanelSectionRow, Router, SliderField, ToggleField, staticClasses } from "@decky/ui";
-import { callable, definePlugin, routerHook, toaster } from "@decky/api";
+import { callable, definePlugin, routerHook, toaster, useQuickAccessVisible } from "@decky/api";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { setDevice, shortNames } from "./buttons";
 import { COLORS, Crosshair, Drawing, SHAPES } from "./Crosshair";
 import { CHOOSER_ROUTE, Chooser, openChooser } from "./Chooser";
+
+/** In ms. After a longer pause the menu starts from its first page. */
+const FORGET_PAGE = 30_000;
+
+/** The service sees in the game itself whether the player aims. */
+const ACTIVE_MODES = [
+  { data: "0", label: "Always" },
+  { data: "1", label: "ADS Only" },
+];
 
 type Values = Record<string, string>;
 type Answer<T> = { values?: T; error?: string; trouble?: string };
@@ -68,6 +77,9 @@ function Content() {
   const [lastPage, setLastPage] = useState<Page>("main");
   const waiting = useRef<Values>({});
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const choices = useRef(0); // How many there were, so that an older answer does not undo a newer choice.
+  const visible = useQuickAccessVisible();
+  const before = useRef({ running, hidden: Date.now() });
 
   const list = async () => {
     const answer = (await run([])) as Answer<{ games: number[]; supported: number[]; device: string; hasMotion: boolean }>;
@@ -82,16 +94,30 @@ function Content() {
     if (!running && found.length) setGame((g) => g || found[0]);
   };
 
+  // The panel stays when Steam's menu closes, and looks again when it opens.
   useEffect(() => {
-    list();
-  }, []);
+    if (!visible) {
+      before.current.hidden = Date.now();
+      void latestSave.current();
+      return;
+    }
+    if (Date.now() - before.current.hidden > FORGET_PAGE) {
+      setPage("main");
+      setLastPage("main");
+    }
+    if (running && running !== before.current.running) setGame(running);
+    before.current.running = running;
+    latestSave.current().then(list);
+  }, [visible]);
+
+  useEffect(() => setValues(null), [game]);
 
   useEffect(() => {
     let current = true;
-    setValues(null);
+    const known = choices.current;
     if (games?.includes(game))
       (run([String(game)]) as Promise<Answer<Values>>).then((answer) => {
-        if (!current) return;
+        if (!current || known !== choices.current) return;
         setError(answer.error);
         setValues(answer.values ?? null);
       });
@@ -118,6 +144,7 @@ function Content() {
   useEffect(() => () => void latestSave.current(), []);
 
   const change = (changed: Values) => {
+    choices.current++;
     setValues((v) => v && { ...v, ...changed });
     Object.assign(waiting.current, changed);
     clearTimeout(timer.current);
@@ -142,15 +169,15 @@ function Content() {
       </PanelSection>
     );
 
-  const choices = [...new Set([...(running ? [running] : []), ...games])];
-  const picker = (choices.length > 0 || hint) && (
+  const offered = [...new Set([...(running ? [running] : []), ...games])];
+  const picker = (offered.length > 0 || hint) && (
     <PanelSectionRow>
       {hint && <Field label={hint} bottomSeparator="none" />}
-      {choices.length > 0 && (
+      {offered.length > 0 && (
         <DropdownItem
           layout="below"
           bottomSeparator="none"
-          rgOptions={choices.map((g) => ({ data: g, label: nameOf(g) }))}
+          rgOptions={offered.map((g) => ({ data: g, label: nameOf(g) }))}
           selectedOption={game}
           onChange={(o) => choose(o.data)}
         />
@@ -162,7 +189,7 @@ function Content() {
     return (
       <PanelSection>
         {picker}
-        {!choices.length && <PanelSectionRow>Start {supported.map(nameOf).join(" or ")} first.</PanelSectionRow>}
+        {!offered.length && <PanelSectionRow>Start {supported.map(nameOf).join(" or ")} first.</PanelSectionRow>}
         {game > 0 && !supported.includes(game) && (
           <PanelSectionRow>The gyro doesn't work in this game yet. Steam's own gyro does.</PanelSectionRow>
         )}
@@ -194,9 +221,9 @@ function Content() {
       />
     </PanelSectionRow>
   );
-  const toggle = (name: string, label: string) => (
+  const toggle = (name: string, label: string, description?: string) => (
     <PanelSectionRow>
-      <ToggleField label={label} checked={values[name] === "1"} onChange={(on) => change({ [name]: on ? "1" : "0" })} />
+      <ToggleField label={label} description={description} checked={values[name] === "1"} onChange={(on) => change({ [name]: on ? "1" : "0" })} />
     </PanelSectionRow>
   );
 
@@ -204,16 +231,24 @@ function Content() {
   const speed = number("Gyro.Sensitivity");
   const faster = speed > 0 ? number("Gyro.AccelSensitivity") / speed : 1;
   const setSpeed = (slow: number, times: number) =>
-    change({ "Gyro.Sensitivity": String(+slow.toFixed(2)), "Gyro.AccelSensitivity": String(+(+slow.toFixed(2) * times).toFixed(3)) });
+    change({
+      "Gyro.Sensitivity": String(+slow.toFixed(2)),
+      "Gyro.AccelSensitivity": String(+(+slow.toFixed(2) * times).toFixed(3)),
+      // A file without it means the same as Sensitivity, and then it would move along.
+      "Gyro.AimSensitivity": values["Gyro.AimSensitivity"],
+    });
   const mode = values["Button.Mode"];
   // As in Steam: without a button the gyro is always on.
   const split = (names: string) => names.split(",").filter(Boolean);
   const buttons = mode === "Always" ? [] : split(values["Button.Button"]);
   const suppressing = split(values["Button.PauseButton"]);
+  const adsOnly = values["Button.AimOnly"] === "1";
+  const noButton = adsOnly ? "Not Needed" : "Always On";
+  const activeWhen = adsOnly ? "Only while you aim down sights" : buttons.length ? "Whenever you use your gyro buttons" : "The gyro works all the time";
   const chooseButtons = () =>
     openChooser({
       title: "Choose Gyro Button(s)",
-      none: "Always On",
+      none: noButton,
       behaviors: BEHAVIORS,
       start: { chosen: buttons, behavior: mode === "Always" ? "WhileHeld" : mode },
       onChange: ({ chosen, behavior }) =>
@@ -232,16 +267,16 @@ function Content() {
     setPage(next);
   };
 
-  const dropdown = (name: string, label: string, options: { data: string; label: string }[]) => (
+  const dropdown = (name: string, label: string, options: { data: string; label: string }[], description?: string) => (
     <PanelSectionRow>
-      <DropdownItem label={label} rgOptions={options} selectedOption={values[name]} strDefaultLabel={values[name]} onChange={(o) => change({ [name]: o.data })} />
+      <DropdownItem label={label} description={description} rgOptions={options} selectedOption={values[name]} strDefaultLabel={values[name]} onChange={(o) => change({ [name]: o.data })} />
     </PanelSectionRow>
   );
   const shape = values["Crosshair.Shape"];
 
   if (page === "crosshair")
     return (
-      <SubPage title="Crosshair" onBack={() => open("main")}>
+      <SubPage title="Crosshair" onBack={() => open("advanced")}>
         {shape !== "None" && (
           <PanelSectionRow>
             <div style={{ height: 110, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(90deg, #26313a, #5d6d5a 50%, #dfe7ec)" }}>
@@ -249,7 +284,7 @@ function Content() {
             </div>
           </PanelSectionRow>
         )}
-        {dropdown("Crosshair.Shape", "Shape", SHAPES)}
+        {dropdown("Crosshair.Shape", "Shape", SHAPES, "Goes away while you aim, when the game shows its own")}
         {shape !== "None" && (
           <>
             {dropdown("Crosshair.Color", "Color", COLORS)}
@@ -258,7 +293,7 @@ function Content() {
             {shape.startsWith("Cross") && slider("Crosshair.Gap", "Gap", 0, 30, 1)}
             {slider("Crosshair.Opacity", "Opacity", 10, 100, 5, "%")}
             {toggle("Crosshair.Outline", "Outline")}
-            {toggle("Crosshair.WhileAiming", "Show While Aiming")}
+            {toggle("Crosshair.KeepTarget", "Keep Target When Aiming", "You aim at what was under the crosshair")}
           </>
         )}
       </SubPage>
@@ -267,15 +302,24 @@ function Content() {
   if (page === "advanced")
     return (
       <SubPage title="Advanced" onBack={() => open("main")}>
+        <Opener label="Gyro Button(s)" description="Buttons that turn the gyro on or off" value={shortNames(buttons) || noButton} focused={lastPage !== "crosshair"} onOpen={chooseButtons} />
         <Opener
           label="Hold to Suppress Gyro"
           description="To move your hands back without turning the camera"
-          value={shortNames(suppressing) || "None"} focused onOpen={chooseSuppressing} />
-        {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×")}
+          value={shortNames(suppressing) || "None"} onOpen={chooseSuppressing} />
+        <Opener
+          label="Crosshair"
+          description="Shows where you will aim, before you do"
+          value={SHAPES.find((s) => s.data === shape)?.label}
+          focused={lastPage === "crosshair"}
+          onOpen={() => open("crosshair")}
+        />
+        {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slows the gyro the more you zoom in")}
+        {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×", "Up and down, compared with left and right")}
         <PanelSectionRow>
           <SliderField
             label="Acceleration"
-            description="How much further fast turns go"
+            description="Makes fast turns go further"
             value={+faster.toFixed(1)}
             min={1}
             max={3}
@@ -285,11 +329,11 @@ function Content() {
             onChange={(v) => setSpeed(speed, +v.toFixed(1))}
           />
         </PanelSectionRow>
-        {slider("Gyro.TriggerDamping", "Trigger Dampening Right", 0, 100, 5, "%", "Slows the gyro while the right trigger moves")}
+        {slider("Gyro.TriggerDamping", "Trigger Dampening Right", 0, 100, 5, "%", "Keeps your aim steady while you pull the right trigger")}
         <PanelSectionRow>
           <SliderField
             label="Smoothing"
-            description="Removes jitter at the cost of responsiveness"
+            description="Less shaking, but the camera reacts a little later"
             value={Math.round(number("Gyro.SmoothingTime") * 1000)}
             min={0}
             max={200}
@@ -299,37 +343,38 @@ function Content() {
             onChange={(v) => change({ "Gyro.SmoothingTime": String(v / 1000) })}
           />
         </PanelSectionRow>
-        {slider("Gyro.TighteningThreshold", "Gyro Precision Speed", 0, 10, 0.1, "°/s", "Movement below this speed gets smaller")}
-        {slider("Gyro.SpeedDeadzone", "Gyro Speed Deadzone", 0, 5, 0.1, "°/s", "Movement below this speed is ignored")}
-        {toggle("Gyro.InvertX", "Invert X Output")}
-        {toggle("Gyro.InvertY", "Invert Y Output")}
+        {slider("Gyro.TighteningThreshold", "Gyro Precision Speed", 0, 10, 0.1, "°/s", "Steadies your aim while your hands move slower than this")}
+        {toggle("Gyro.InvertX", "Invert X Output", "Swaps left and right")}
+        {toggle("Gyro.InvertY", "Invert Y Output", "Swaps up and down")}
       </SubPage>
     );
 
   return (
     <PanelSection>
       {picker}
-      {toggle("Gyro.Enabled", "Enable Gyro")}
-      <Opener label="Gyro Button(s)" value={shortNames(buttons) || "Always On"} onOpen={chooseButtons} />
-      <PanelSectionRow>
-        <SliderField
-          label="Gyro Sensitivity"
-          value={speed}
-          min={0.5}
-          max={8}
-          step={0.1}
-          valueSuffix="×"
-          showValue
-          onChange={(v) => setSpeed(v, faster)}
-        />
-      </PanelSectionRow>
-      <Opener
-        label="Crosshair"
-        value={SHAPES.find((s) => s.data === shape)?.label}
-        focused={lastPage === "crosshair"}
-        onOpen={() => open("crosshair")}
-      />
-      <Opener label="Advanced" focused={lastPage === "advanced"} onOpen={() => open("advanced")} />
+      {toggle("Gyro.Enabled", "Enable Gyro", "Turn the camera by moving the device")}
+      {values["Gyro.Enabled"] === "1" && (
+        <>
+          {dropdown("Button.AimOnly", "Active Mode", ACTIVE_MODES, activeWhen)}
+          {!adsOnly && (
+            <PanelSectionRow>
+              <SliderField
+                label="Gyro Sensitivity"
+                description="At 1× the camera turns as far as your hands"
+                value={speed}
+                min={0.5}
+                max={8}
+                step={0.1}
+                valueSuffix="×"
+                showValue
+                onChange={(v) => setSpeed(v, faster)}
+              />
+            </PanelSectionRow>
+          )}
+          {slider("Gyro.AimSensitivity", "ADS Sensitivity", 0.5, 8, 0.1, "×", "Sensitivity while you aim down sights")}
+          <Opener label="Advanced" focused={lastPage === "advanced"} onOpen={() => open("advanced")} />
+        </>
+      )}
     </PanelSection>
   );
 }
@@ -349,6 +394,8 @@ export default definePlugin(() => {
     name: "GyroForAlly",
     titleView: <div className={staticClasses.Title}>GyroForAlly</div>,
     content: <Content />,
+    // Decky takes the panel away while Steam's menu counts as hidden, and then a choice from a dropdown could get lost.
+    alwaysRender: true,
     icon: <Icon />,
     onDismount: () => {
       routerHook.removeRoute(CHOOSER_ROUTE);

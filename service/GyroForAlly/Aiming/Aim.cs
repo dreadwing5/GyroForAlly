@@ -16,15 +16,20 @@ sealed class Aim
     float damping;
 
     /// <summary>Degrees of the camera to the right and up. Null while the gyro is off.</summary>
-    public Vector2? Turn(Motion motion, Pad pad, float seconds, GameSettings settings)
+    /// <param name="isAiming">Whether the game shows the view for aiming.</param>
+    /// <param name="zoom">0.5 when everything looks twice as big as usual, 1 without zoom.</param>
+    public Vector2? Turn(Motion motion, Pad pad, float seconds, GameSettings settings, bool isAiming = false, float zoom = 1)
     {
         var turning = motion.PlayerSpace(settings.YawRelaxFactor);
         if (settings.InvertX)
             turning.X = -turning.X;
         if (settings.InvertY)
             turning.Y = -turning.Y;
-        var camera = Camera(turning, seconds, settings) * (1 - Damping(pad, seconds) * Math.Clamp(settings.TriggerDamping / 100, 0, 1));
-        if (!IsOn(pad, settings))
+        var camera =
+            Camera(turning, seconds, settings, isAiming)
+            * (settings.ZoomScaling ? zoom : 1)
+            * (1 - Damping(pad, seconds) * Math.Clamp(settings.TriggerDamping / 100, 0, 1));
+        if (!IsOn(pad, settings, isAiming))
         {
             smooth = default;
             return null;
@@ -33,7 +38,7 @@ sealed class Aim
     }
 
     /// <summary>Degrees per second of the camera for those of the hands.</summary>
-    internal Vector2 Camera(Vector2 turning, float seconds, GameSettings settings)
+    internal Vector2 Camera(Vector2 turning, float seconds, GameSettings settings, bool isAiming = false)
     {
         var speed = turning.Length();
         if (speed <= settings.SpeedDeadzone)
@@ -53,9 +58,11 @@ sealed class Aim
             turning = turning * direct + smooth;
         }
 
-        var sensitivity = settings.Sensitivity;
-        if (settings.AccelSensitivity != sensitivity && settings.AccelHighSpeed > settings.AccelLowSpeed)
-            sensitivity += (settings.AccelSensitivity - sensitivity) * Motion.Share(speed, settings.AccelLowSpeed, settings.AccelHighSpeed);
+        var (sensitivity, fast) = (settings.Sensitivity, settings.AccelSensitivity);
+        if (isAiming)
+            (sensitivity, fast) = (settings.AimSensitivity, sensitivity > 0 ? fast / sensitivity * settings.AimSensitivity : settings.AimSensitivity);
+        if (fast != sensitivity && settings.AccelHighSpeed > settings.AccelLowSpeed)
+            sensitivity += (fast - sensitivity) * Motion.Share(speed, settings.AccelLowSpeed, settings.AccelHighSpeed);
         return new(turning.X * sensitivity, turning.Y * sensitivity * settings.VerticalScale);
     }
 
@@ -68,7 +75,7 @@ sealed class Aim
         return damping;
     }
 
-    bool IsOn(Pad pad, GameSettings settings)
+    bool IsOn(Pad pad, GameSettings settings, bool isAiming)
     {
         var isHeld = IsHeld(pad, settings.Button);
         if (isHeld && !wasHeld)
@@ -76,7 +83,7 @@ sealed class Aim
         wasHeld = isHeld;
         if (IsHeld(pad, settings.PauseButton))
             return false;
-        if (settings.AimOnly && !IsHeld(pad, Buttons.LeftTrigger))
+        if (settings.AimOnly && !isAiming)
             return false;
         return settings.Mode switch
         {

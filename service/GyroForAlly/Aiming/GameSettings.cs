@@ -54,6 +54,12 @@ sealed record GameSettings
     public float AccelLowSpeed { get; init; }
     public float AccelHighSpeed { get; init; } = 75;
 
+    /// <summary>In place of <see cref="Sensitivity"/> while the player aims. Acceleration makes it faster by as much.</summary>
+    public float AimSensitivity { get; init; } = 2;
+
+    /// <summary>Slower the more the view is zoomed in, so that a target moves past as fast as without zoom.</summary>
+    public bool ZoomScaling { get; init; }
+
     /// <summary>Slower than this, in degrees per second, counts less, so that a steady hand stays still.</summary>
     public float TighteningThreshold { get; init; } = 3;
     public float SmoothingThreshold { get; init; } = 6;
@@ -69,6 +75,8 @@ sealed record GameSettings
 
     public GyroMode Mode { get; init; } = GyroMode.WhileHeld;
     public Buttons Button { get; init; } = Buttons.LeftTrigger;
+
+    /// <summary>The gyro rests until the game shows its view for aiming, whichever button that takes.</summary>
     public bool AimOnly { get; init; }
 
     /// <summary>The gyro rests while one of these is held, whatever the mode, to move the hands back.</summary>
@@ -93,6 +101,8 @@ sealed record GameSettings
             AccelSensitivity = Number("Gyro.AccelSensitivity", sensitivity),
             AccelLowSpeed = Number("Gyro.AccelLowSpeed", usual.AccelLowSpeed),
             AccelHighSpeed = Number("Gyro.AccelHighSpeed", usual.AccelHighSpeed),
+            AimSensitivity = Number("Gyro.AimSensitivity", sensitivity),
+            ZoomScaling = Number("Gyro.ZoomScaling", 0) != 0,
             TighteningThreshold = Number("Gyro.TighteningThreshold", usual.TighteningThreshold),
             SmoothingThreshold = Number("Gyro.SmoothingThreshold", usual.SmoothingThreshold),
             SmoothingTime = Number("Gyro.SmoothingTime", usual.SmoothingTime),
@@ -111,7 +121,7 @@ sealed record GameSettings
                 Gap = Number("Crosshair.Gap", usual.Crosshair.Gap),
                 Opacity = Number("Crosshair.Opacity", usual.Crosshair.Opacity),
                 Outline = Number("Crosshair.Outline", 1) != 0,
-                WhileAiming = Number("Crosshair.WhileAiming", 0) != 0,
+                KeepTarget = Number("Crosshair.KeepTarget", 1) != 0,
             },
         };
         if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
@@ -140,6 +150,8 @@ sealed record GameSettings
             new("Gyro.AccelSensitivity", Word(AccelSensitivity)),
             new("Gyro.AccelLowSpeed", Word(AccelLowSpeed)),
             new("Gyro.AccelHighSpeed", Word(AccelHighSpeed)),
+            new("Gyro.AimSensitivity", Word(AimSensitivity)),
+            new("Gyro.ZoomScaling", Word(ZoomScaling)),
             new("Gyro.TighteningThreshold", Word(TighteningThreshold)),
             new("Gyro.SmoothingThreshold", Word(SmoothingThreshold)),
             new("Gyro.SmoothingTime", Word(SmoothingTime)),
@@ -161,7 +173,7 @@ sealed record GameSettings
             new("Crosshair.Gap", Word(Crosshair.Gap)),
             new("Crosshair.Opacity", Word(Crosshair.Opacity)),
             new("Crosshair.Outline", Word(Crosshair.Outline)),
-            new("Crosshair.WhileAiming", Word(Crosshair.WhileAiming)),
+            new("Crosshair.KeepTarget", Word(Crosshair.KeepTarget)),
         ];
 
     static string Word(bool value) => value ? "1" : "0";

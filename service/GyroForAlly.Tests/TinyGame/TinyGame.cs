@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Numerics;
 using System.Text;
 using GyroForAlly.Cameras;
 
@@ -25,6 +26,7 @@ sealed class TinyGame : IDisposable
     {
         process = Process.Start(new ProcessStartInfo(program.Value!) { RedirectStandardInput = true, RedirectStandardOutput = true })!;
         var update = BinaryPrimitives.ReadUInt32LittleEndian(Read(4)); // NOTE: it answers once its memory is there
+        var ray = BinaryPrimitives.ReadUInt32LittleEndian(Read(4));
         Memory = new(process.Id, Start);
 
         Put(Start, "MZ"u8);
@@ -36,6 +38,12 @@ sealed class TinyGame : IDisposable
         Section(0, ".text", at: 0x1000, length: 0x123);
         Section(1, ".data", at: 0x3000, length: 0x20);
         Put(0x401003, [0xA1, 0, 0x30, 0x40, 0, 0x85, 0xC0, 0x75, 0x21, 0x68, 0x20, 0x52, 0x08, 0x00]);
+        Put(0x401020, [0x8B, 0x0D, 0x04, 0x30, 0x40, 0, 0x50, 0x0F, 0x14, 0xD0, 0x8D, 0x85, 0x70, 0xFF, 0xFF, 0xFF, 0xF3, 0x0F, 0x10, 0x46, 0x44]);
+        Put(0x401040, [0x8B, 0x49, 0x10, 0xE8, 0, 0, 0, 0, 0x83, 0x7D, 0x94, 0x00, 0x8B, 0xCE, 0x6A, 0x01, 0x6A, 0x00]);
+        Put(0x401044, unchecked(ray - 0x401048));
+        Put(0x401060, [0x69, 0xB7, 0xC8, 1, 0, 0, 0xD0, 0, 0, 0, 0xF3, 0x0F, 0x10, 0x97, 0xD0, 0x0D, 0, 0, 0x81, 0xC6, 0, 0, 0x60, 0]);
+        Put(0x403004, 0x500000); // NOTE: the world, and things from 600000 on
+        Put(0x500010, 0x500777);
         Class("ExplorationCameraController", name: 0x402008, description: 0x402100, Follows, update);
         Class("AimCameraController", name: 0x402048, description: 0x402140, Aims, update);
         for (var i = 0u; i < 4; i++)
@@ -63,6 +71,37 @@ sealed class TinyGame : IDisposable
         Memory.TryWrite(Cameras + camera * 0x1000u + yawAt, yaw);
         Memory.TryWrite(Cameras + camera * 0x1000u + pitchAt, pitch);
     }
+
+    public (float Yaw, float Pitch) Direction(byte camera)
+    {
+        var (yawAt, pitchAt) = camera % 2 == 0 ? (0xD38u, 0xD50u) : (0x7F8u, 0x810u);
+        Memory.TryRead(Cameras + camera * 0x1000u + yawAt, out float yaw);
+        Memory.TryRead(Cameras + camera * 0x1000u + pitchAt, out float pitch);
+        return (yaw, pitch);
+    }
+
+    /// <summary>What the line of sight was asked: how often, by whom, for what, without whom, from where and to where.</summary>
+    public (uint Times, uint World, uint Mask, uint Ignored, Vector3 From, Vector3 To) Asked()
+    {
+        Memory.TryRead(0x500100, out (uint, uint, uint, uint) words);
+        Memory.TryRead(0x500110, out Vector3 from);
+        Memory.TryRead(0x50011C, out Vector3 to);
+        return (words.Item1, words.Item2, words.Item3, words.Item4, from, to);
+    }
+
+    /// <summary>This camera stands here and follows the thing with this number.</summary>
+    public void Stand(byte camera, Vector3 place, uint thing)
+    {
+        Memory.TryWrite(Cameras + camera * 0x1000u + (camera % 2 == 0 ? 0x970u : 0x2A0u), place);
+        Memory.TryWrite(Cameras + camera * 0x1000u + 0x1C8, thing);
+    }
+
+    public void Zoom(byte camera, float degrees) => Memory.TryWrite(Cameras + camera * 0x1000u + 0x588, float.DegreesToRadians(degrees));
+
+    public void Place(uint thing, Vector3 place) => Memory.TryWrite(0x600000 + thing * 0xD0, place);
+
+    /// <summary>What the line of sight will find: something after this part of the way.</summary>
+    public void Show(float part) => Memory.TryWrite(0x500200, part);
 
     public void Put(uint address, ReadOnlySpan<byte> data) => Assert.True(Memory.TryWriteCode(address, data));
 

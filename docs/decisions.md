@@ -2,6 +2,14 @@
 
 The choices that still matter, newest first. Older versions of this file are in git.
 
+**As few settings as possible (2027-01-01).** The owner wants no clutter: a setting only gets into the menu if a good default or something automatic cannot do its job. `SpeedDeadzone` still works in the settings file, but the menu leaves it out. The crosshair is never drawn while Lara aims, because the game has its own then. It is off for new players and its page is under Advanced. With the gyro off the menu shows nothing else, because nothing else does anything then. Each setting whose name does not explain itself has one short line that does.
+
+**Active Mode: Always or ADS Only (2027-01-01).** The name is Fortnite's. ADS Only looks at the camera that the game shows, because the owner wants it automatic: it needs no button, and it stays right when aiming is on another one. Gyro buttons still work on top of it.
+
+**ADS Sensitivity (2027-01-01).** The owner wanted the name that players know from other shooters, and one that also fits Borderlands 2. The camera that the game shows decides, so it is right with any button. A file without the setting aims as fast as before, and Zoom Scaling starts switched off.
+
+**The crosshair stays in the middle and the camera makes up for the aim (2027-01-01).** In Tomb Raider the aim lands beside what was in the middle of the screen. First the crosshair moved to where the aim would be, but the owner wants it to stay where it is, and what is under it to be what Lara aims at. So the aiming camera gets a small turn when it starts. [A Godot project](https://github.com/Ryubara/gdstudio/pull/1094) does the same when its camera changes shoulders.
+
 **Steam draws the crosshair (2027-01-01).** As in The Finals or Fortnite, it shows where the aim will be before the trigger is pulled. Drawing inside the game would need a hook in its graphics for every game. gamescope takes only one overlay window from outside, and the performance overlay is one already. Steam's own layer works for every game and a plugin may use it. The price may be a little speed, because gamescope then has to put two pictures together.
 
 **No virtual mouse any more (2027-01-01).** Steam's gyro moves a mouse as well as ours did, and the owner likes it. What is left is what Steam cannot do: turning the camera itself. The price: the plugin does nothing in a game until somebody has added that game. All of them live in the one plugin, so nobody downloads anything for a game. The mouse is in the version 1.0.0.

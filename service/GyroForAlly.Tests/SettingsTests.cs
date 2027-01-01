@@ -80,6 +80,8 @@ public sealed class SettingsTests : IDisposable
             Enabled = false,
             InvertY = true,
             SpeedDeadzone = 0.5f,
+            AimSensitivity = 1.5f,
+            ZoomScaling = true,
             TriggerDamping = 40,
             Mode = GyroMode.Toggle,
             Button = Buttons.LeftBack | Buttons.LeftTrigger,
@@ -94,7 +96,7 @@ public sealed class SettingsTests : IDisposable
                 Gap = 6,
                 Opacity = 50,
                 Outline = false,
-                WhileAiming = true,
+                KeepTarget = false,
             },
         };
         var text = settings.All().Aggregate("", (text, entry) => SettingsFile.With(text, entry.Key, entry.Value));
