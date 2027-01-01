@@ -196,7 +196,7 @@ public sealed class AimerTests
             File.WriteAllText(Path.Combine(folder, "8.ini"), "[Crosshair]\nShape=Circle\nWhileAiming=1");
             var camera = new CountingCamera();
             var (game, told) = (7, new List<CrosshairShape?>());
-            var aimer = new Aimer(() => game, new(folder), _ => camera, settings => told.Add(settings?.Crosshair.Shape));
+            var aimer = new Aimer(() => game, new(folder), _ => camera, (settings, _) => told.Add(settings?.Crosshair.Shape));
             See(7, Cameras.View.Nothing);
             Assert.Empty(told);
             See(7, Cameras.View.Walking);

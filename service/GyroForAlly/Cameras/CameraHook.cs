@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace GyroForAlly.Cameras;
@@ -12,8 +13,8 @@ namespace GyroForAlly.Cameras;
 /// </remarks>
 sealed class CameraHook
 {
-    public const int CodeLength = 0x200;
-    public const int DataLength = 0x30 + Rows * RowLength;
+    public const int CodeLength = 0x300;
+    public const int DataLength = ResultAt + 0x50;
 
     internal const int Pause = 100;
     internal const double Unit = 1e-6; // NOTE: radians. A total may run over: the difference stays right
@@ -25,9 +26,15 @@ sealed class CameraHook
     const int Yaw = 4;
     const int Pitch = 8;
     const int NextRow = 16;
+    const int Question = 0x20; // NOTE: its number; the code answers by writing the same number
+    const int Answer = 0x24;
     const int FirstRow = 0x30;
     const int RowLength = 16; // NOTE: camera, tick, yaw, pitch
     const int Rows = 32;
+    const int From = FirstRow + Rows * RowLength;
+    const int To = From + 16;
+    const int ResultAt = To + 16;
+    const int HitAt = 0x20; // NOTE: how far along the line, from 0 to 1, then what was hit: 0 is nothing
 
     // The code: numbers it needs, then one function for each kind of camera.
     const int Mask = 0;
@@ -35,28 +42,41 @@ sealed class CameraHook
     const int Limit = 20;
     const int Originals = 24;
     const int FirstFunction = 0x20;
-    const int FunctionLength = 0xF0;
+    const int FunctionLength = 0x160;
 
     readonly GameMemory memory;
     readonly uint data;
     readonly Kind[] kinds;
     int yaw;
     int pitch;
+    int question;
 
     /// <summary>A class of cameras: its list of functions, and where its objects keep the angles, in radians.</summary>
     internal readonly record struct Kind(string Name, uint Functions, uint Yaw, uint Pitch);
+
+    /// <summary>The game's own function that follows a line until it hits something, as its cameras and weapons use it.</summary>
+    /// <param name="World">Where the pointer to the world is. The function belongs to what the world has at +10.</param>
+    /// <param name="Things">The table of all things in the game. A camera has the number of the one it follows, and the line goes through that one.</param>
+    /// <param name="Mask">What stops the line.</param>
+    internal readonly record struct Ray(uint Function, uint World, uint Things, uint Mask)
+    {
+        public const uint ThingLength = 0xD0;
+        public const uint Followed = 0x1C8;
+    }
 
     CameraHook(GameMemory memory, uint data, Kind[] kinds)
     {
         (this.memory, this.data, this.kinds) = (memory, data, kinds);
         memory.TryRead(data + Yaw, out yaw);
         memory.TryRead(data + Pitch, out pitch);
+        memory.TryRead(data + Question, out question);
     }
 
     /// <summary>Null when it could not be put in, and then the game is as it was.</summary>
     /// <param name="code">Unused memory that the game may run.</param>
     /// <param name="data">Unused memory that the game may write.</param>
-    public static CameraHook? PutInto(GameMemory memory, uint code, uint data, Kind kind, Kind other)
+    /// <param name="ray">Cameras of the first kind answer <see cref="Ask"/> with it.</param>
+    public static CameraHook? PutInto(GameMemory memory, uint code, uint data, Kind kind, Kind other, Ray? ray = null)
     {
         Kind[] kinds = [kind, other];
         Span<uint> originals = stackalloc uint[kinds.Length];
@@ -64,11 +84,11 @@ sealed class CameraHook
         {
             if (!memory.TryRead(SlotOf(kinds[i]), out originals[i]))
                 return null;
-            // NOTE: ours is still in when the service has started again while the game ran on.
-            if (originals[i] == FunctionAt(code, i) && !memory.TryRead(code + Originals + (uint)i * 4, out originals[i]))
+            // NOTE: ours is still in when the service has started again while the game ran on, maybe as an older version with its functions elsewhere.
+            if (originals[i] - code < CodeLength && !memory.TryRead(code + Originals + (uint)i * 4, out originals[i]))
                 return null;
         }
-        var bytes = Assemble(code, data, kinds, originals);
+        var bytes = Assemble(code, data, kinds, originals, ray);
         var now = new byte[bytes.Length];
         if (!memory.TryRead(code, now))
             return null;
@@ -102,9 +122,34 @@ sealed class CameraHook
         return memory.TryWrite(data, MemoryMarshal.AsBytes(all));
     }
 
-    /// <summary>The kinds of the cameras that the game has updated lately: 1 for the first, 2 for the second, 3 for both.</summary>
-    public int KindsInUse()
+    /// <summary>What is in the way between these points? The first kind of camera finds out when the game updates it next. False while the last question has no answer yet.</summary>
+    public bool Ask(Vector3 from, Vector3 to)
     {
+        if (!memory.TryRead(data + Answer, out int answer) || answer != question)
+            return false;
+        ReadOnlySpan<Vector4> line = [new(from, 1), new(to, 1)];
+        if (!memory.TryWrite(data + From, MemoryMarshal.AsBytes(line)))
+            return false;
+        // NOTE: the number goes last, so the code never sees half a line.
+        return memory.TryWrite(data + Question, unchecked(++question));
+    }
+
+    /// <summary>The answer to the last question: how far along the line, from 0 to 1. Null while there is none.</summary>
+    public float? Hit()
+    {
+        if (question == 0 || !memory.TryRead(data + Answer, out int answer) || answer != question)
+            return null;
+        Span<float> hit = stackalloc float[2];
+        if (!memory.TryRead(data + ResultAt + HitAt, MemoryMarshal.AsBytes(hit)))
+            return null;
+        return BitConverter.SingleToInt32Bits(hit[1]) == 0 || !(hit[0] is >= 0 and <= 1) ? 1 : hit[0];
+    }
+
+    /// <summary>The kinds of the cameras that the game has updated lately: 1 for the first, 2 for the second, 3 for both.</summary>
+    /// <param name="first">A camera of the first kind, or 0.</param>
+    public int KindsInUse(out uint first)
+    {
+        first = 0;
         Span<uint> table = stackalloc uint[Rows * RowLength / 4];
         if (!memory.TryRead(data + Tick, out uint tick) || !memory.TryRead(data + FirstRow, MemoryMarshal.AsBytes(table)))
             return 0;
@@ -116,7 +161,7 @@ sealed class CameraHook
                 continue;
             for (var i = 0; i < kinds.Length; i++)
                 if (kinds[i].Functions == functions)
-                    found |= 1 << i;
+                    (found, first) = (found | 1 << i, i == 0 ? camera : first);
         }
         return found;
     }
@@ -133,7 +178,7 @@ sealed class CameraHook
         return done;
     }
 
-    static byte[] Assemble(uint code, uint data, Kind[] kinds, ReadOnlySpan<uint> originals)
+    static byte[] Assemble(uint code, uint data, Kind[] kinds, ReadOnlySpan<uint> originals, Ray? ray)
     {
         var bytes = new byte[CodeLength];
         bytes.AsSpan(Mask, 16).Fill(0xFF);
@@ -144,13 +189,13 @@ sealed class CameraHook
         for (var i = 0; i < kinds.Length; i++)
         {
             BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(Originals + i * 4), originals[i]);
-            Function(code, FunctionAt(code, i), data, kinds[i], originals[i]).CopyTo(bytes, FirstFunction + i * FunctionLength);
+            Function(code, FunctionAt(code, i), data, kinds[i], originals[i], i == 0 ? ray : null).CopyTo(bytes, FirstFunction + i * FunctionLength);
         }
         return bytes;
     }
 
     /// <summary>The game calls it with the camera in ecx. eax, edx and the xmm registers are free to use.</summary>
-    static byte[] Function(uint code, uint start, uint data, Kind kind, uint original)
+    static byte[] Function(uint code, uint start, uint data, Kind kind, uint original, Ray? ray)
     {
         var to = new Assembly(start);
         to.Add([0x56, 0x57]); // push esi; push edi
@@ -205,6 +250,29 @@ sealed class CameraHook
         to.Add([0x89, 0x42, 0x04]); // mov [edx+4],eax
         to.Add([0x89, 0x72, 0x08]); // mov [edx+8],esi
         to.Add([0x89, 0x7A, 0x0C]); // mov [edx+12],edi
+        if (ray is { } line)
+        {
+            to.Add([0x8B, 0x3D], data + Question); // mov edi,[question]
+            to.Add([0x3B, 0x3D], data + Answer); // cmp edi,[answer]
+            to.Jump(0x74, "end"); // je
+            to.Add([0x8B, 0x15], line.World); // mov edx,[world]
+            to.Add([0x85, 0xD2]); // test edx,edx
+            to.Jump(0x74, "end"); // je
+            to.Add([0x69, 0x81], Ray.Followed); // imul eax,[ecx+1C8],D0
+            to.Number(Ray.ThingLength);
+            to.Add([0x05], line.Things); // add eax,things
+            to.Add([0x51]); // push ecx
+            to.Add([0x50]); // push eax
+            to.Add([0x68], data + ResultAt); // push result
+            to.Add([0x68], data + To); // push to
+            to.Add([0x68], data + From); // push from
+            to.Add([0x68], line.Mask); // push mask
+            to.Add([0x8B, 0x4A, 0x10]); // mov ecx,[edx+10]
+            to.Call(line.Function); // NOTE: it takes its arguments off the stack
+            to.Add([0x59]); // pop ecx
+            to.Add([0x89, 0x3D], data + Answer); // mov [answer],edi
+            to.Mark("end");
+        }
         to.Add([0x5F, 0x5E]); // pop edi; pop esi
         to.JumpTo(original);
         return to.Done(FunctionLength);
@@ -222,6 +290,11 @@ sealed class CameraHook
         public void Add(ReadOnlySpan<byte> instruction, uint number)
         {
             Add(instruction);
+            Number(number);
+        }
+
+        public void Number(uint number)
+        {
             Span<byte> four = stackalloc byte[4];
             BinaryPrimitives.WriteUInt32LittleEndian(four, number);
             Add(four);
@@ -236,7 +309,11 @@ sealed class CameraHook
         }
 
         /// <summary>jmp to a function of the game.</summary>
-        public void JumpTo(uint address) => Add([0xE9], unchecked(address - (start + (uint)bytes.Count + 5)));
+        public void JumpTo(uint address) => Add([0xE9], From(address));
+
+        public void Call(uint address) => Add([0xE8], From(address));
+
+        uint From(uint address) => unchecked(address - (start + (uint)bytes.Count + 5));
 
         public byte[] Done(int longest)
         {

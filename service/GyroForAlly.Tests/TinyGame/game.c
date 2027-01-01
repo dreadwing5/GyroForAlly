@@ -28,6 +28,22 @@ __attribute__((thiscall, noinline)) static u32 update(void* camera, float second
     return (u32)camera ^ 0x5555;
 }
 
+// Stands in for the game's line of sight. It writes down what it was asked and says that something is there after a quarter of the way.
+__attribute__((thiscall, noinline)) static u32 ray(void* world, u32 mask, const float* from, const float* to, u32* result, u32 ignored) {
+    u32* note = (u32*)0x500100;
+    note[0]++;
+    note[1] = (u32)world;
+    note[2] = mask;
+    note[3] = ignored;
+    for (int i = 0; i < 3; i++) {
+        ((float*)note)[4 + i] = from[i];
+        ((float*)note)[7 + i] = to[i];
+    }
+    ((float*)result)[8] = 0.25f;
+    result[9] = 2;
+    return 0x12345601;
+}
+
 __attribute__((used, force_align_arg_pointer)) static void run(void) {
     map(0x400000, 0x1000, 1);  // the header: read
     map(0x401000, 0x1000, 5);  // the code: read and run
@@ -36,6 +52,8 @@ __attribute__((used, force_align_arg_pointer)) static void run(void) {
     map(0x500000, 0x10000, 3); // the manager and the cameras
     const u32 address = (u32)update;
     call(4, 1, (u32)&address, 4);
+    const u32 rayAddress = (u32)ray;
+    call(4, 1, (u32)&rayAddress, 4);
     unsigned char number;
     while (call(3, 0, (u32)&number, 1) == 1) {
         char* camera = (char*)0x50C000 + number * 0x1000;

@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace GyroForAlly.Cameras;
 
 enum View
@@ -27,6 +29,9 @@ abstract class GameCamera
 
     /// <summary>What the player sees now. It is to be asked again and again: the answer is about the time since the last call.</summary>
     public abstract View Watch();
+
+    /// <summary>Where on the screen the aim will be when the player starts to aim now: to the right and up from the middle, in heights of the screen. As of the last <see cref="Watch"/>.</summary>
+    public virtual Vector2 AimPlace => default;
 
     /// <summary>For tests and for finding out what a new version of the game changed.</summary>
     public abstract IEnumerable<string> Describe();

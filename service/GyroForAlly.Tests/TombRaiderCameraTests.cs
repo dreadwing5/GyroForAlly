@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Text;
 using GyroForAlly.Aiming;
 using GyroForAlly.Cameras;
@@ -82,6 +83,62 @@ public sealed class TombRaiderCameraTests
         }
         Assert.Equal(View.Nothing, camera.Watch()); // NOTE: the game is in its menu
         Assert.Equal(0, game.Update(0).Yaw);
+    }
+
+    [WithTinyGame]
+    public void KnowsWhereTheAimWillBe()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        game.Stand(new(1000, 2000, 150), sight: MathF.PI / 2, thing: 3);
+        game.Look(0, MathF.PI, 0); // NOTE: along the second axis, so that the first is to the right
+        for (var i = 0; i < 4; i++)
+        {
+            camera.Watch();
+            game.Update(0);
+        }
+        Assert.Equal(View.Walking, camera.Watch());
+
+        var (times, world, mask, ignored, from, to) = game.Asked();
+        Assert.InRange(times, 2u, 4u);
+        Assert.Equal((0x500777u, 0x2C18C7u, 0x600000u + 3 * 0xD0), (world, mask, ignored));
+        Assert.True(Vector3.Distance(new(1036, 2060, 170), from) < 0.01f, $"{from}");
+        Assert.True(Vector3.Distance(new(1036, 12060, 170), to) < 0.01f, $"{to}");
+        // NOTE: 2560 cm away, where the screen is twice as high as it is far
+        Assert.Equal(36 / 5120f, camera.AimPlace.X, 1e-5f);
+        Assert.Equal(20 / 5120f, camera.AimPlace.Y, 1e-5f);
+
+        game.Update(1);
+        Assert.Equal(View.Aiming, camera.Watch());
+        Assert.Equal(default, camera.AimPlace);
+        Assert.Equal((MathF.PI, 0f), (game.Update(0).Yaw, game.Update(0).Pitch));
+    }
+
+    [WithTinyGame]
+    public void DoesNotAskWithoutAWorld()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        game.Stand(default, sight: 1, thing: 0);
+        game.Put(0x403004, [0, 0, 0, 0]);
+        for (var i = 0; i < 4; i++)
+        {
+            camera.Watch();
+            game.Update(0);
+        }
+        Assert.Equal(0u, game.Asked().Times);
+        Assert.Equal(default, camera.AimPlace);
+    }
+
+    [WithTinyGame]
+    public void TakesTheGameBackFromAVersionWithItsFunctionsElsewhere()
+    {
+        using var game = new TinyGame();
+        game.Camera().Turn(0, 0);
+        game.Put(0x402244 + 16, [0x40, 0x12, 0x40, 0]); // NOTE: into our code, but not where a function of this version starts
+        game.Put(0x401130 + 0x1F0, [0xCC]);
+        game.Camera().Turn(0, 0);
+        Assert.Equal(1, game.Update(1).Calls);
     }
 
     [WithTinyGame]
