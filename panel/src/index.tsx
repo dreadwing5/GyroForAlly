@@ -5,6 +5,12 @@ import { setDevice, shortNames } from "./buttons";
 import { COLORS, Crosshair, Drawing, SHAPES } from "./Crosshair";
 import { CHOOSER_ROUTE, Chooser, openChooser } from "./Chooser";
 
+/** The service sees in the game itself whether the player aims. */
+const ACTIVE_MODES = [
+  { data: "0", label: "Always" },
+  { data: "1", label: "ADS Only" },
+];
+
 type Values = Record<string, string>;
 type Answer<T> = { values?: T; error?: string; trouble?: string };
 
@@ -215,10 +221,12 @@ function Content() {
   const split = (names: string) => names.split(",").filter(Boolean);
   const buttons = mode === "Always" ? [] : split(values["Button.Button"]);
   const suppressing = split(values["Button.PauseButton"]);
+  const adsOnly = values["Button.AimOnly"] === "1";
+  const noButton = adsOnly ? "Not Needed" : "Always On";
   const chooseButtons = () =>
     openChooser({
       title: "Choose Gyro Button(s)",
-      none: "Always On",
+      none: noButton,
       behaviors: BEHAVIORS,
       start: { chosen: buttons, behavior: mode === "Always" ? "WhileHeld" : mode },
       onChange: ({ chosen, behavior }) =>
@@ -316,19 +324,22 @@ function Content() {
     <PanelSection>
       {picker}
       {toggle("Gyro.Enabled", "Enable Gyro")}
-      <Opener label="Gyro Button(s)" value={shortNames(buttons) || "Always On"} onOpen={chooseButtons} />
-      <PanelSectionRow>
-        <SliderField
-          label="Gyro Sensitivity"
-          value={speed}
-          min={0.5}
-          max={8}
-          step={0.1}
-          valueSuffix="×"
-          showValue
-          onChange={(v) => setSpeed(v, faster)}
-        />
-      </PanelSectionRow>
+      {dropdown("Button.AimOnly", "Active Mode", ACTIVE_MODES)}
+      <Opener label="Gyro Button(s)" value={shortNames(buttons) || noButton} onOpen={chooseButtons} />
+      {!adsOnly && (
+        <PanelSectionRow>
+          <SliderField
+            label="Gyro Sensitivity"
+            value={speed}
+            min={0.5}
+            max={8}
+            step={0.1}
+            valueSuffix="×"
+            showValue
+            onChange={(v) => setSpeed(v, faster)}
+          />
+        </PanelSectionRow>
+      )}
       {slider("Gyro.AimSensitivity", "ADS Sensitivity", 0.5, 8, 0.1, "×", "While you aim down sights")}
       {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slower the more you zoom in")}
       <Opener

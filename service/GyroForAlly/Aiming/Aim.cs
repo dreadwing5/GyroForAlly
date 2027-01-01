@@ -29,7 +29,7 @@ sealed class Aim
             Camera(turning, seconds, settings, isAiming)
             * (settings.ZoomScaling ? zoom : 1)
             * (1 - Damping(pad, seconds) * Math.Clamp(settings.TriggerDamping / 100, 0, 1));
-        if (!IsOn(pad, settings))
+        if (!IsOn(pad, settings, isAiming))
         {
             smooth = default;
             return null;
@@ -75,7 +75,7 @@ sealed class Aim
         return damping;
     }
 
-    bool IsOn(Pad pad, GameSettings settings)
+    bool IsOn(Pad pad, GameSettings settings, bool isAiming)
     {
         var isHeld = IsHeld(pad, settings.Button);
         if (isHeld && !wasHeld)
@@ -83,7 +83,7 @@ sealed class Aim
         wasHeld = isHeld;
         if (IsHeld(pad, settings.PauseButton))
             return false;
-        if (settings.AimOnly && !IsHeld(pad, Buttons.LeftTrigger))
+        if (settings.AimOnly && !isAiming)
             return false;
         return settings.Mode switch
         {

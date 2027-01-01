@@ -13,6 +13,7 @@
 - The plugin with the camera in it. The owner tried the service on its own (`gyro-camera-test`). GitHub still has 1.0.0, which moves a mouse.
 - The crosshair, on the Ally. The service tells walking, aiming and menus apart, which we saw in the running game. Not seen yet: does Steam draw it over the game, what does that cost in frames, is it there in cut scenes, and does the aim really land where it was?
 - Keeping the target when Lara aims. It has run in the real game since 2027-01-01 without a crash. Still to see: is the same thing under the crosshair before, during and after the aim, near and far, standing and crouched?
+- Active Mode: does ADS Only start and stop with the aim, without a delay one can feel?
 - ADS Sensitivity and Zoom Scaling. Both do nothing until they are changed. Does `+588` get smaller with a real scope?
 - Slowing down while shooting, the dead zone and the pause button, in a game.
 - Any device other than the owner's Ally.

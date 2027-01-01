@@ -225,6 +225,42 @@ public sealed class AimerTests
     }
 
     [Fact]
+    public void AdsOnlyFollowsTheGame()
+    {
+        var folder = Directory.CreateTempSubdirectory("gyro-for-ally-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "7.ini"), "[Button]\nMode=Always\nAimOnly=1");
+            var camera = new CountingCamera();
+            var aimer = new Aimer(() => 7, new(folder), _ => camera);
+            Assert.False(Turns(Cameras.View.Walking, aiming)); // NOTE: the trigger alone does nothing
+            Assert.True(Turns(Cameras.View.Aiming, default));
+            Assert.False(Turns(Cameras.View.Walking, default));
+            Assert.True(Turns(Cameras.View.Aiming, aiming));
+            Assert.False(Turns(Cameras.View.Nothing, aiming));
+
+            bool Turns(Cameras.View view, Pad pad)
+            {
+                camera.View = view;
+                Take(6); // NOTE: until it has looked at the game
+                camera.Turns = 0;
+                Take(20);
+                return camera.Turns > 0;
+
+                void Take(int samples)
+                {
+                    for (var i = 0; i < samples; i++)
+                        aimer.Take("a", pad, new(++time * 4000, new(0, 1, 0), new(0, 45 + i % 11, 0)));
+                }
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ShowsTheCrosshairWhileLaraWalks()
     {
         var folder = Directory.CreateTempSubdirectory("gyro-for-ally-").FullName;

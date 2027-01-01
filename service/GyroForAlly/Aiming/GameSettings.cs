@@ -75,6 +75,8 @@ sealed record GameSettings
 
     public GyroMode Mode { get; init; } = GyroMode.WhileHeld;
     public Buttons Button { get; init; } = Buttons.LeftTrigger;
+
+    /// <summary>The gyro rests until the game shows its view for aiming, whichever button that takes.</summary>
     public bool AimOnly { get; init; }
 
     /// <summary>The gyro rests while one of these is held, whatever the mode, to move the hands back.</summary>
