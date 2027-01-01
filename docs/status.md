@@ -19,9 +19,10 @@
 
 1. The owner's play tests: slow and fast turns, letting go of the trigger, long play without drift, any judder.
 2. Slower with zoom. We do not know yet where the game keeps its field of view; the owner has to aim several times while a script reads. Gyro4All slows down by tan(half the angle) / tan(27.5°).
-3. Different settings for walking and aiming.
-4. Flick stick.
-5. Borderlands 2.
+3. The crosshair where the aim will really be: a little right of the middle and above it, more for near things ([how it works](how-it-works.md#tomb-raiders-camera)). It needs the distance to what is there, so look for the function with which the game itself casts a ray (`AGGetTargetUnderReticle` uses what is under its crosshair).
+4. Different settings for walking and aiming.
+5. Flick stick.
+6. Borderlands 2.
 
 ## Good to know
 
