@@ -61,7 +61,7 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? c
         var hasCrosshair = crosshair.Shape != CrosshairShape.None;
         view = camera.Watch(hasCrosshair && crosshair.KeepTarget);
         watches = true;
-        Show(hasCrosshair && (view == View.Walking || (view == View.Aiming && crosshair.WhileAiming)) ? crosshair : null, settings);
+        Show(hasCrosshair && view == View.Walking ? crosshair : null, settings);
     }
 
     void Show(Crosshair? crosshair, GameSettings? settings)

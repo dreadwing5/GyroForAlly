@@ -121,7 +121,6 @@ sealed record GameSettings
                 Gap = Number("Crosshair.Gap", usual.Crosshair.Gap),
                 Opacity = Number("Crosshair.Opacity", usual.Crosshair.Opacity),
                 Outline = Number("Crosshair.Outline", 1) != 0,
-                WhileAiming = Number("Crosshair.WhileAiming", 0) != 0,
                 KeepTarget = Number("Crosshair.KeepTarget", 1) != 0,
             },
         };
@@ -174,7 +173,6 @@ sealed record GameSettings
             new("Crosshair.Gap", Word(Crosshair.Gap)),
             new("Crosshair.Opacity", Word(Crosshair.Opacity)),
             new("Crosshair.Outline", Word(Crosshair.Outline)),
-            new("Crosshair.WhileAiming", Word(Crosshair.WhileAiming)),
             new("Crosshair.KeepTarget", Word(Crosshair.KeepTarget)),
         ];
 

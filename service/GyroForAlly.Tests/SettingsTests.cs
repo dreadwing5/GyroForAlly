@@ -96,7 +96,6 @@ public sealed class SettingsTests : IDisposable
                 Gap = 6,
                 Opacity = 50,
                 Outline = false,
-                WhileAiming = true,
                 KeepTarget = false,
             },
         };

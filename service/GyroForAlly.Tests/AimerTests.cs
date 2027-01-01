@@ -275,12 +275,12 @@ public sealed class AimerTests
             Assert.Empty(told);
             See(7, Cameras.View.Walking);
             See(7, Cameras.View.Aiming);
-            See(8, Cameras.View.Aiming);
+            See(8, Cameras.View.Aiming); // NOTE: an older version could show it here, and its files still say so
             See(0, Cameras.View.Walking); // NOTE: Steam's menu
             See(8, Cameras.View.Walking);
             aimer.Rest(); // NOTE: the controls are gone
             aimer.Rest();
-            Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
+            Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
             Assert.Equal(2, camera.Rests);
 
             void See(int number, Cameras.View view)
