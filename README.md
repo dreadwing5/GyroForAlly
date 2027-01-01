@@ -2,9 +2,9 @@
 
 Gyro aiming for the ROG Ally on Bazzite. It turns the game's own camera, so you look around by moving the Ally. So far it works in Tomb Raider (2013).
 
-[![Aiming a bow in Tomb Raider by moving the Ally](docs/gameplay.webp)](https://github.com/dreadwing5/GyroForAlly/releases/latest/download/GyroForAlly.mp4)
+[![Aiming a bow in Tomb Raider by moving the Ally](docs/gameplay.webp)](https://youtu.be/9KlRgNxedZU)
 
-[Watch the whole video](https://github.com/dreadwing5/GyroForAlly/releases/latest/download/GyroForAlly.mp4) (a minute and a half, with sound).
+[Watch the gameplay on YouTube](https://youtu.be/9KlRgNxedZU)
 
 ## Why I made it
 
