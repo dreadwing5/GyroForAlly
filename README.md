@@ -2,7 +2,9 @@
 
 Gyro aiming for the ROG Ally on Bazzite. It turns the game's own camera, so you look around by moving the Ally. So far it works in Tomb Raider (2013).
 
-![Aiming a bow in Tomb Raider by moving the Ally](docs/gameplay.webp)
+[![Aiming a bow in Tomb Raider by moving the Ally](docs/gameplay.webp)](https://github.com/dreadwing5/GyroForAlly/releases/latest/download/GyroForAlly.mp4)
+
+[Watch the whole video](https://github.com/dreadwing5/GyroForAlly/releases/latest/download/GyroForAlly.mp4) (a minute and a half, with sound).
 
 ## Why I made it
 
@@ -15,7 +17,7 @@ Steam's gyro is good, and it works in far more games. But the game thinks it's a
 | | Steam's gyro as a mouse | GyroForAlly |
 |---|---|---|
 | Looking around while Lara walks | only after the game has switched to keyboard and mouse | always |
-| In menus | moves the cursor | does nothing |
+| In menus and on the map | moves the cursor | does nothing |
 | Button pictures | can change to keyboard keys | stay the same |
 | Crosshair while Lara walks | no | if you turn it on, and it goes away when she aims or you open a menu |
 
@@ -26,11 +28,11 @@ And since the camera is in our hands, there's a lot more to try. Next on my list
 
 ## What you can change
 
-- When the gyro is on: always, only while you aim (ADS), or with buttons you choose.
-- Sensitivity, with its own value for aiming down sights (ADS), and slower the more you zoom in if you like.
+- **Active Mode:** the gyro is always on, or only while you aim (ADS Only). You can also choose buttons that turn it on or off.
+- **Gyro Sensitivity** for looking around and **ADS Sensitivity** for aiming. With Zoom Scaling, it also gets slower the more you zoom in.
 - Acceleration, smoothing, and how steady it is when your hands shake a little.
 - How much it slows down while you shoot.
-- A crosshair, if you want one: shape, color, size, thickness, gap, opacity and outline.
+- A crosshair while Lara walks, if you want one: shape, color, size, thickness, gap, opacity and outline. Put it on something, pull the trigger, and that's what you aim at.
 
 You do all of it from the Quick Access menu while you play, and every game keeps its own settings.
 
@@ -58,12 +60,14 @@ You need an Ally with Bazzite and [Decky Loader](https://decky.xyz).
 
 ## Set it up
 
-<img src="docs/panel.png" width="320" alt="The GyroForAlly panel: game, Enable Gyro, Gyro Buttons, Gyro Sensitivity, Advanced">
+<img src="docs/panel.png" width="320" alt="The GyroForAlly panel: game, Enable Gyro, Active Mode, Gyro Sensitivity, ADS Sensitivity">
 
 1. Start Tomb Raider, press **…** and open GyroForAlly.
 2. Press **Use the gyro in this game**.
-3. Move **Gyro Sensitivity** until it feels right. Changes apply right away.
+3. Move **Gyro Sensitivity** until looking around feels right, then **ADS Sensitivity** for aiming. Changes apply right away.
 4. Turn off Steam's own gyro for that game, or the two will fight over the camera.
+
+**Coming from 1.0.0?** The same numbers turn the camera faster now. Start again at about 2.5.
 
 If it says it can't find a gyro, set the Ally's controller type to Steam Deck and restart.
 

@@ -1,6 +1,6 @@
 {
   "name": "gyro-for-ally",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Gyro aiming that turns the game's own camera",
   "type": "module",
   "scripts": {
