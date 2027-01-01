@@ -48,6 +48,12 @@ s \leftarrow s + \left((1 - d)\,u - s\right)\left(1 - e^{-\Delta t / 0.125}\righ
 S = S_{\mathrm{slow}} + (S_{\mathrm{fast}} - S_{\mathrm{slow}})\cdot \mathrm{clamp}\left(\frac{v - v_{\mathrm{slow}}}{v_{\mathrm{fast}} - v_{\mathrm{slow}}},\ 0,\ 1\right)
 ```
 
+While the player aims, $`S_{\mathrm{slow}}`$ is the ADS sensitivity, and $`S_{\mathrm{fast}}`$ grows or shrinks by as much. With Zoom Scaling the result is also multiplied by how much narrower the view is. $`\theta`$ is what the camera sees from top to bottom; Tomb Raider has 55° while Lara walks and 35° when she aims, which makes 0.61.
+
+```math
+Z = \min\left(1,\ \frac{\tan(\theta / 2)}{\tan(55° / 2)}\right)
+```
+
 **7. Camera.** Up and down is scaled by 0.8. The turn is added to a running total, and each time the game updates its camera, it takes what is new.
 
 ```math

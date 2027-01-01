@@ -96,6 +96,8 @@ sealed class TinyGame : IDisposable
         Memory.TryWrite(Cameras + camera * 0x1000u + 0x1C8, thing);
     }
 
+    public void Zoom(byte camera, float degrees) => Memory.TryWrite(Cameras + camera * 0x1000u + 0x588, float.DegreesToRadians(degrees));
+
     public void Place(uint thing, Vector3 place) => Memory.TryWrite(0x600000 + thing * 0xD0, place);
 
     /// <summary>What the line of sight will find: something after this part of the way.</summary>

@@ -21,14 +21,14 @@ Steam's gyro is good, and it works in far more games. But the game thinks it's a
 
 And since the camera is in our hands, there's a lot more to try. Next on my list:
 
-- slowing down when you zoom in
-- different settings for walking and aiming, like Call of Duty: Mobile has
+- a button that levels the view
 - flick stick
 
 ## What you can change
 
 - The buttons that turn the gyro on. Or leave it always on.
-- Sensitivity, acceleration, smoothing, and how steady it is when your hands shake a little.
+- Sensitivity, with its own value for aiming down sights (ADS), and slower the more you zoom in if you like.
+- Acceleration, smoothing, and how steady it is when your hands shake a little.
 - How much it slows down while you shoot.
 - The crosshair: shape, color, size, thickness, gap, opacity and outline.
 

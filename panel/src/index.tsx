@@ -194,9 +194,9 @@ function Content() {
       />
     </PanelSectionRow>
   );
-  const toggle = (name: string, label: string) => (
+  const toggle = (name: string, label: string, description?: string) => (
     <PanelSectionRow>
-      <ToggleField label={label} checked={values[name] === "1"} onChange={(on) => change({ [name]: on ? "1" : "0" })} />
+      <ToggleField label={label} description={description} checked={values[name] === "1"} onChange={(on) => change({ [name]: on ? "1" : "0" })} />
     </PanelSectionRow>
   );
 
@@ -204,7 +204,12 @@ function Content() {
   const speed = number("Gyro.Sensitivity");
   const faster = speed > 0 ? number("Gyro.AccelSensitivity") / speed : 1;
   const setSpeed = (slow: number, times: number) =>
-    change({ "Gyro.Sensitivity": String(+slow.toFixed(2)), "Gyro.AccelSensitivity": String(+(+slow.toFixed(2) * times).toFixed(3)) });
+    change({
+      "Gyro.Sensitivity": String(+slow.toFixed(2)),
+      "Gyro.AccelSensitivity": String(+(+slow.toFixed(2) * times).toFixed(3)),
+      // A file without it means the same as Sensitivity, and then it would move along.
+      "Gyro.AimSensitivity": values["Gyro.AimSensitivity"],
+    });
   const mode = values["Button.Mode"];
   // As in Steam: without a button the gyro is always on.
   const split = (names: string) => names.split(",").filter(Boolean);
@@ -324,6 +329,8 @@ function Content() {
           onChange={(v) => setSpeed(v, faster)}
         />
       </PanelSectionRow>
+      {slider("Gyro.AimSensitivity", "ADS Sensitivity", 0.5, 8, 0.1, "×", "While you aim down sights")}
+      {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slower the more you zoom in")}
       <Opener
         label="Crosshair"
         value={SHAPES.find((s) => s.data === shape)?.label}

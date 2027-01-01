@@ -29,6 +29,10 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     internal const uint WalkingPlace = 0x970;
     internal const uint AimingPlace = 0x2A0;
 
+    /// <summary>How much the aiming camera sees from top to bottom, in radians: 35 degrees without a scope.</summary>
+    internal const uint AimingSight = 0x588;
+    static readonly float usualSight = MathF.Tan(float.DegreesToRadians(55) / 2); // NOTE: while Lara walks
+
     /// <summary>What stops a shot.</summary>
     internal const uint ShotMask = 0x2C18C7;
     const float FarthestTarget = 10000;
@@ -104,6 +108,9 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     readonly Side aiming = new(AimingPlace, right: 53, height: 146);
     Side? asked;
     Side? lastAsked;
+    (uint Walks, uint Aims) before;
+    View newest;
+    float zoom = 1;
 
     /// <summary>One of the two kinds of cameras. It circles around Lara and looks past her on the right, always at the same distance from her.</summary>
     sealed class Side(uint place, float right, float height)
@@ -164,10 +171,27 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
             AskNext(walkingLook, aimingLook);
         }
         Turn(0, 0); // NOTE: tells the time, so that the next answer is about the cameras from now on
-        return aims != 0 ? View.Aiming
-            : walks != 0 ? View.Walking
-            : View.Nothing;
+
+        // NOTE: while the picture goes over from one camera to the other, the new one counts. Each aim has a new camera.
+        if (walks != 0 && walks != before.Walks)
+            newest = View.Walking;
+        if (aims != 0 && aims != before.Aims)
+            newest = View.Aiming;
+        before = (walks, aims);
+        var view = (walks, aims) switch
+        {
+            (0, 0) => View.Nothing,
+            (_, 0) => View.Walking,
+            (0, _) => View.Aiming,
+            _ => newest,
+        };
+        zoom = 1;
+        if (view == View.Aiming && inside?.Memory is { } memory && memory.TryRead(aims + AimingSight, out float sight) && sight is > 0.01f and < 3)
+            zoom = MathF.Min(MathF.Tan(sight / 2) / usualSight, 1);
+        return view;
     }
+
+    public override float Zoom => zoom;
 
     public override void Rest()
     {

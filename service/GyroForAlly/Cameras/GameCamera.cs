@@ -29,6 +29,9 @@ abstract class GameCamera
     /// <param name="keepsTarget">What is in the middle of the screen stays there when the player starts or stops aiming, as far as the game's camera allows.</param>
     public abstract View Watch(bool keepsTarget);
 
+    /// <summary>0.5 when everything looks twice as big as usual, 1 without zoom. As of the last <see cref="Watch"/>.</summary>
+    public virtual float Zoom => 1;
+
     /// <summary>Nobody watches any more, so the player's next aim is as the game makes it.</summary>
     public virtual void Rest() { }
 

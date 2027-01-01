@@ -38,6 +38,7 @@ The plugin is in `~/homebrew/plugins/gyro-for-ally` on the Ally, and its log in 
   - The service writes a line and a number. Our code in the camera calls the function and writes the same number when the answer is there. Lara herself does not stop the line: a camera has her number at `+1C8` in the table of all things, `021249E0`, where each is `D0` long.
   - When another version of the game has this elsewhere, Lara aims as without us.
 - How high a camera is above Lara differs by 15 cm or so from place to place. We take what it was the last time.
+- How much a camera sees from top to bottom, in radians: `+558` while Lara walks (55° to 65°), `+588` when she aims (33° to 35°). Zoom Scaling uses the second.
 - The manager has up to 150 owners from `+BC20`, each `CF0` long, and their number at `+850C4`. An owner has five lists from `+BD0`, each `10` long: the number of entries, then at `+8` where they are. An entry is `1C0` long, with the camera at `+1C`. Only `gyro-for-ally camera 203160` needs this, to show the angles live.
 
 What a mouse does in this game, for example from Steam's gyro: the game notes at `00F022D0` whether it is played with mouse and keyboard. While Lara walks, the camera takes the mouse only if that note is 1; while she aims, always. A mouse that moves more than 30 counts at once sets it, and then the button pictures change.

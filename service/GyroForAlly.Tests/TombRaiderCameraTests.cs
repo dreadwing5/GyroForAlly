@@ -86,6 +86,50 @@ public sealed class TombRaiderCameraTests
     }
 
     [WithTinyGame]
+    public void TheNewCameraCountsWhileThePictureGoesOver()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        camera.Turn(0, 0);
+        Assert.Equal(View.Walking, See(0));
+        Assert.Equal(View.Aiming, See(0, 1));
+        Assert.Equal(View.Aiming, See(0, 1));
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(View.Aiming, See(1));
+        Assert.Equal(View.Walking, See(0, 1));
+        Assert.Equal(View.Walking, See(0, 1));
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(View.Walking, See(0));
+        Assert.Equal(View.Aiming, See(0, 3));
+
+        View See(params byte[] cameras)
+        {
+            Thread.Sleep(30);
+            camera.Turn(0, 0);
+            Assert.All(cameras, number => game.Update(number));
+            return camera.Watch(keepsTarget: true);
+        }
+    }
+
+    [WithTinyGame]
+    public void KnowsTheZoom()
+    {
+        using var game = new TinyGame();
+        var camera = game.Camera();
+        camera.Turn(0, 0);
+        game.Update(0);
+        camera.Watch(keepsTarget: false);
+        Assert.Equal(1, camera.Zoom);
+        foreach (var (degrees, expected) in new[] { (55f, 1f), (35, 0.606f), (29.17f, 0.5f), (80, 1), (0, 1) })
+        {
+            game.Zoom(1, degrees);
+            game.Update(1);
+            camera.Watch(keepsTarget: false);
+            Assert.Equal(expected, camera.Zoom, 0.001f);
+        }
+    }
+
+    [WithTinyGame]
     public void AsksHowFarTheTargetIs()
     {
         using var game = new TinyGame();

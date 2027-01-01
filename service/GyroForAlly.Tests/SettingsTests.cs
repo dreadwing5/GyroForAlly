@@ -80,6 +80,8 @@ public sealed class SettingsTests : IDisposable
             Enabled = false,
             InvertY = true,
             SpeedDeadzone = 0.5f,
+            AimSensitivity = 1.5f,
+            ZoomScaling = true,
             TriggerDamping = 40,
             Mode = GyroMode.Toggle,
             Button = Buttons.LeftBack | Buttons.LeftTrigger,

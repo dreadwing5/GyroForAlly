@@ -17,6 +17,7 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? c
     GameCamera? camera;
     Crosshair? shown;
     bool watches;
+    View view;
     int samples;
 
     public void Take(string device, Pad pad, in Sample sample)
@@ -33,38 +34,41 @@ sealed class Aimer(Func<int> gameInFront, Games games, Func<int, GameCamera?>? c
         if (game != 0 && game != gameOfCamera)
             (camera, gameOfCamera) = (cameraFor(game), game);
         var settings = game == 0 || camera is null ? null : games.For(game);
-        if (settings is null || ++samples % SamplesBetweenLooks == 0)
-            ShowCrosshair(settings);
+        if (settings is null)
+            Rest();
+        else if (++samples % SamplesBetweenLooks == 0)
+            Look(settings);
         if (camera is null || settings is null || seconds <= 0)
             return;
-        if (aim.Turn(motion, pad, seconds, settings) is { } turn)
+        if (aim.Turn(motion, pad, seconds, settings, view == View.Aiming, camera.Zoom) is { } turn)
             camera.Turn(turn.X, turn.Y);
     }
 
-    /// <summary>No motion comes any more, so nobody would hide the crosshair.</summary>
-    public void Rest() => ShowCrosshair(null);
-
-    void ShowCrosshair(GameSettings? settings)
+    /// <summary>The gyro has nothing to do here, or no motion comes any more. Nobody else would hide the crosshair.</summary>
+    public void Rest()
     {
-        Crosshair? wanted = null;
-        if (settings?.Crosshair is { Shape: not CrosshairShape.None } crosshair && camera is not null)
-        {
-            watches = true;
-            wanted = camera.Watch(crosshair.KeepTarget) switch
-            {
-                View.Walking => crosshair,
-                View.Aiming when crosshair.WhileAiming => crosshair,
-                _ => null,
-            };
-        }
-        else if (watches)
-        {
-            watches = false;
+        if (watches)
             camera?.Rest();
-        }
-        if (wanted == shown)
+        (watches, view) = (false, View.Nothing);
+        Show(null, null);
+    }
+
+    void Look(GameSettings settings)
+    {
+        if (camera is null)
             return;
-        shown = wanted;
-        showCrosshair?.Invoke(wanted is null ? null : settings);
+        var crosshair = settings.Crosshair;
+        var hasCrosshair = crosshair.Shape != CrosshairShape.None;
+        view = camera.Watch(hasCrosshair && crosshair.KeepTarget);
+        watches = true;
+        Show(hasCrosshair && (view == View.Walking || (view == View.Aiming && crosshair.WhileAiming)) ? crosshair : null, settings);
+    }
+
+    void Show(Crosshair? crosshair, GameSettings? settings)
+    {
+        if (crosshair == shown)
+            return;
+        shown = crosshair;
+        showCrosshair?.Invoke(crosshair is null ? null : settings);
     }
 }

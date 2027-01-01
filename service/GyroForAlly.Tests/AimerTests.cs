@@ -81,7 +81,15 @@ public sealed class AimerTests
     {
         // NOTE: a copy of the file that the first version, a mod, used.
         var settings = GameSettings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Recorded", "TR2013Gyro.ini")));
-        Assert.Equal(new() { Sensitivity = 4.8f, AccelSensitivity = 4.8f }, settings);
+        Assert.Equal(
+            new()
+            {
+                Sensitivity = 4.8f,
+                AccelSensitivity = 4.8f,
+                AimSensitivity = 4.8f,
+            },
+            settings
+        );
     }
 
     [Fact]
@@ -186,6 +194,36 @@ public sealed class AimerTests
         }
     }
 
+    [Theory]
+    [InlineData("Sensitivity=4", 1)] // NOTE: a file from before feels as before
+    [InlineData("Sensitivity=4\nAimSensitivity=1", 0.25)]
+    [InlineData("Sensitivity=4\nAimSensitivity=6", 1.5)]
+    [InlineData("Sensitivity=4\nAccelSensitivity=8\nAccelLowSpeed=0\nAccelHighSpeed=100\nAimSensitivity=2", 0.5)]
+    [InlineData("Sensitivity=4\nZoomScaling=1", 0.5)]
+    [InlineData("Sensitivity=4\nAimSensitivity=2\nZoomScaling=1", 0.25)]
+    public void AimingHasItsOwnSensitivity(string lines, double expected)
+    {
+        var folder = Directory.CreateTempSubdirectory("gyro-for-ally-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "7.ini"), $"[Gyro]\n{lines}\n[Button]\nMode=Always");
+            Assert.Equal(expected, Turned(Cameras.View.Aiming) / Turned(Cameras.View.Walking), 0.01);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        double Turned(Cameras.View view)
+        {
+            var camera = new CountingCamera { View = view };
+            var aimer = new Aimer(() => 7, new(folder), _ => camera);
+            for (var i = 0; i < 4 * Rate; i++)
+                aimer.Take("a", default, new((ulong)(1_000_000 + i * 1_000_000L / Rate), new(0, 1, 0), new(0, i < 3 * Rate ? i % 3 * 0.03 : 45 + i % 11, 0)));
+            return Math.Abs(camera.Right);
+        }
+    }
+
     [Fact]
     public void ShowsTheCrosshairWhileLaraWalks()
     {
@@ -227,10 +265,13 @@ public sealed class AimerTests
     sealed class CountingCamera : Cameras.GameCamera
     {
         public int Turns { get; set; }
+        public float Right { get; set; }
+        public override float Zoom => View == Cameras.View.Aiming ? 0.5f : 1;
 
         public override bool Turn(float right, float up)
         {
             Turns++;
+            Right += right;
             return true;
         }
 

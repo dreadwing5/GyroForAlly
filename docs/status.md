@@ -12,15 +12,16 @@
 
 - The plugin with the camera in it. The owner tried the service on its own (`gyro-camera-test`). GitHub still has 1.0.0, which moves a mouse.
 - The crosshair, on the Ally. The service tells walking, aiming and menus apart, which we saw in the running game. Not seen yet: does Steam draw it over the game, what does that cost in frames, is it there in cut scenes, and does the aim really land where it was?
-- Keeping the target when Lara aims. The tests do it with the small program. In the real game: is the same thing under the crosshair before, during and after the aim, near and far, standing and crouched? Save first.
+- Keeping the target when Lara aims. It has run in the real game since 2027-01-01 without a crash. Still to see: is the same thing under the crosshair before, during and after the aim, near and far, standing and crouched?
+- ADS Sensitivity and Zoom Scaling. Both do nothing until they are changed. Does `+588` get smaller with a real scope?
 - Slowing down while shooting, the dead zone and the pause button, in a game.
 - Any device other than the owner's Ally.
 
 ## Next
 
 1. The owner's play tests: slow and fast turns, letting go of the trigger, long play without drift, any judder.
-2. Slower with zoom. The aiming camera has how much it sees at `+588` (33° to 35°, in radians), the walking one at `+558` (55° to 65°). Gyro4All slows down by tan(half the angle) / tan(27.5°).
-3. Different settings for walking and aiming.
+2. A button that levels the view, and presets.
+3. A camera finder: most of what we looked up by hand in Tomb Raider can be found by a program.
 4. Flick stick.
 5. Borderlands 2.
 
