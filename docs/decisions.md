@@ -2,7 +2,7 @@
 
 The choices that still matter, newest first. Older versions of this file are in git.
 
-**As few settings as possible (2027-01-01).** The owner wants no clutter: a setting only gets into the menu if a good default or something automatic cannot do its job. `SpeedDeadzone` still works in the settings file, but the menu leaves it out. The crosshair is never drawn while Lara aims, because the game has its own then.
+**As few settings as possible (2027-01-01).** The owner wants no clutter: a setting only gets into the menu if a good default or something automatic cannot do its job. `SpeedDeadzone` still works in the settings file, but the menu leaves it out. The crosshair is never drawn while Lara aims, because the game has its own then. It is off for new players and its page is under Advanced. With the gyro off the menu shows nothing else, because nothing else does anything then. Each setting whose name does not explain itself has one short line that does.
 
 **Active Mode: Always or ADS Only (2027-01-01).** The name is Fortnite's. ADS Only looks at the camera that the game shows, because the owner wants it automatic: it needs no button, and it stays right when aiming is on another one. Gyro buttons still work on top of it.
 

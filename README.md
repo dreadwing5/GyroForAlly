@@ -17,7 +17,7 @@ Steam's gyro is good, and it works in far more games. But the game thinks it's a
 | Looking around while Lara walks | only after the game has switched to keyboard and mouse | always |
 | In menus | moves the cursor | does nothing |
 | Button pictures | can change to keyboard keys | stay the same |
-| Crosshair while Lara walks | no | yes, and it goes away when she aims or you open a menu |
+| Crosshair while Lara walks | no | if you turn it on, and it goes away when she aims or you open a menu |
 
 And since the camera is in our hands, there's a lot more to try. Next on my list:
 
@@ -30,7 +30,7 @@ And since the camera is in our hands, there's a lot more to try. Next on my list
 - Sensitivity, with its own value for aiming down sights (ADS), and slower the more you zoom in if you like.
 - Acceleration, smoothing, and how steady it is when your hands shake a little.
 - How much it slows down while you shoot.
-- The crosshair: shape, color, size, thickness, gap, opacity and outline.
+- A crosshair, if you want one: shape, color, size, thickness, gap, opacity and outline.
 
 You do all of it from the Quick Access menu while you play, and every game keeps its own settings.
 

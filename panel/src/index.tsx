@@ -223,6 +223,7 @@ function Content() {
   const suppressing = split(values["Button.PauseButton"]);
   const adsOnly = values["Button.AimOnly"] === "1";
   const noButton = adsOnly ? "Not Needed" : "Always On";
+  const activeWhen = adsOnly ? "Only while you aim down sights" : buttons.length ? "Whenever you use your gyro buttons" : "The gyro works all the time";
   const chooseButtons = () =>
     openChooser({
       title: "Choose Gyro Button(s)",
@@ -245,16 +246,16 @@ function Content() {
     setPage(next);
   };
 
-  const dropdown = (name: string, label: string, options: { data: string; label: string }[]) => (
+  const dropdown = (name: string, label: string, options: { data: string; label: string }[], description?: string) => (
     <PanelSectionRow>
-      <DropdownItem label={label} rgOptions={options} selectedOption={values[name]} strDefaultLabel={values[name]} onChange={(o) => change({ [name]: o.data })} />
+      <DropdownItem label={label} description={description} rgOptions={options} selectedOption={values[name]} strDefaultLabel={values[name]} onChange={(o) => change({ [name]: o.data })} />
     </PanelSectionRow>
   );
   const shape = values["Crosshair.Shape"];
 
   if (page === "crosshair")
     return (
-      <SubPage title="Crosshair" onBack={() => open("main")}>
+      <SubPage title="Crosshair" onBack={() => open("advanced")}>
         {shape !== "None" && (
           <PanelSectionRow>
             <div style={{ height: 110, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(90deg, #26313a, #5d6d5a 50%, #dfe7ec)" }}>
@@ -262,7 +263,7 @@ function Content() {
             </div>
           </PanelSectionRow>
         )}
-        {dropdown("Crosshair.Shape", "Shape", SHAPES)}
+        {dropdown("Crosshair.Shape", "Shape", SHAPES, "Goes away while you aim, when the game shows its own")}
         {shape !== "None" && (
           <>
             {dropdown("Crosshair.Color", "Color", COLORS)}
@@ -271,7 +272,7 @@ function Content() {
             {shape.startsWith("Cross") && slider("Crosshair.Gap", "Gap", 0, 30, 1)}
             {slider("Crosshair.Opacity", "Opacity", 10, 100, 5, "%")}
             {toggle("Crosshair.Outline", "Outline")}
-            {toggle("Crosshair.KeepTarget", "Keep Target When Aiming")}
+            {toggle("Crosshair.KeepTarget", "Keep Target When Aiming", "You aim at what was under the crosshair")}
           </>
         )}
       </SubPage>
@@ -280,17 +281,24 @@ function Content() {
   if (page === "advanced")
     return (
       <SubPage title="Advanced" onBack={() => open("main")}>
-        <Opener label="Gyro Button(s)" value={shortNames(buttons) || noButton} focused onOpen={chooseButtons} />
+        <Opener label="Gyro Button(s)" description="Buttons that turn the gyro on or off" value={shortNames(buttons) || noButton} focused={lastPage !== "crosshair"} onOpen={chooseButtons} />
         <Opener
           label="Hold to Suppress Gyro"
           description="To move your hands back without turning the camera"
           value={shortNames(suppressing) || "None"} onOpen={chooseSuppressing} />
-        {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slower the more you zoom in")}
-        {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×")}
+        <Opener
+          label="Crosshair"
+          description="Shows where you will aim, before you do"
+          value={SHAPES.find((s) => s.data === shape)?.label}
+          focused={lastPage === "crosshair"}
+          onOpen={() => open("crosshair")}
+        />
+        {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slows the gyro the more you zoom in")}
+        {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×", "Up and down, compared with left and right")}
         <PanelSectionRow>
           <SliderField
             label="Acceleration"
-            description="How much further fast turns go"
+            description="Makes fast turns go further"
             value={+faster.toFixed(1)}
             min={1}
             max={3}
@@ -300,11 +308,11 @@ function Content() {
             onChange={(v) => setSpeed(speed, +v.toFixed(1))}
           />
         </PanelSectionRow>
-        {slider("Gyro.TriggerDamping", "Trigger Dampening Right", 0, 100, 5, "%", "Slows the gyro while the right trigger moves")}
+        {slider("Gyro.TriggerDamping", "Trigger Dampening Right", 0, 100, 5, "%", "Keeps your aim steady while you pull the right trigger")}
         <PanelSectionRow>
           <SliderField
             label="Smoothing"
-            description="Removes jitter at the cost of responsiveness"
+            description="Less shaking, but the camera reacts a little later"
             value={Math.round(number("Gyro.SmoothingTime") * 1000)}
             min={0}
             max={200}
@@ -314,39 +322,38 @@ function Content() {
             onChange={(v) => change({ "Gyro.SmoothingTime": String(v / 1000) })}
           />
         </PanelSectionRow>
-        {slider("Gyro.TighteningThreshold", "Gyro Precision Speed", 0, 10, 0.1, "°/s", "Movement below this speed gets smaller")}
-        {toggle("Gyro.InvertX", "Invert X Output")}
-        {toggle("Gyro.InvertY", "Invert Y Output")}
+        {slider("Gyro.TighteningThreshold", "Gyro Precision Speed", 0, 10, 0.1, "°/s", "Steadies your aim while your hands move slower than this")}
+        {toggle("Gyro.InvertX", "Invert X Output", "Swaps left and right")}
+        {toggle("Gyro.InvertY", "Invert Y Output", "Swaps up and down")}
       </SubPage>
     );
 
   return (
     <PanelSection>
       {picker}
-      {toggle("Gyro.Enabled", "Enable Gyro")}
-      {dropdown("Button.AimOnly", "Active Mode", ACTIVE_MODES)}
-      {!adsOnly && (
-        <PanelSectionRow>
-          <SliderField
-            label="Gyro Sensitivity"
-            value={speed}
-            min={0.5}
-            max={8}
-            step={0.1}
-            valueSuffix="×"
-            showValue
-            onChange={(v) => setSpeed(v, faster)}
-          />
-        </PanelSectionRow>
+      {toggle("Gyro.Enabled", "Enable Gyro", "Turn the camera by moving the device")}
+      {values["Gyro.Enabled"] === "1" && (
+        <>
+          {dropdown("Button.AimOnly", "Active Mode", ACTIVE_MODES, activeWhen)}
+          {!adsOnly && (
+            <PanelSectionRow>
+              <SliderField
+                label="Gyro Sensitivity"
+                description="At 1× the camera turns as far as your hands"
+                value={speed}
+                min={0.5}
+                max={8}
+                step={0.1}
+                valueSuffix="×"
+                showValue
+                onChange={(v) => setSpeed(v, faster)}
+              />
+            </PanelSectionRow>
+          )}
+          {slider("Gyro.AimSensitivity", "ADS Sensitivity", 0.5, 8, 0.1, "×", "Sensitivity while you aim down sights")}
+          <Opener label="Advanced" focused={lastPage === "advanced"} onOpen={() => open("advanced")} />
+        </>
       )}
-      {slider("Gyro.AimSensitivity", "ADS Sensitivity", 0.5, 8, 0.1, "×", "While you aim down sights")}
-      <Opener
-        label="Crosshair"
-        value={SHAPES.find((s) => s.data === shape)?.label}
-        focused={lastPage === "crosshair"}
-        onOpen={() => open("crosshair")}
-      />
-      <Opener label="Advanced" focused={lastPage === "advanced"} onOpen={() => open("advanced")} />
     </PanelSection>
   );
 }
