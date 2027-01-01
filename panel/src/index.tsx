@@ -271,7 +271,6 @@ function Content() {
             {shape.startsWith("Cross") && slider("Crosshair.Gap", "Gap", 0, 30, 1)}
             {slider("Crosshair.Opacity", "Opacity", 10, 100, 5, "%")}
             {toggle("Crosshair.Outline", "Outline")}
-            {toggle("Crosshair.WhileAiming", "Show While Aiming")}
             {toggle("Crosshair.KeepTarget", "Keep Target When Aiming")}
           </>
         )}
@@ -281,10 +280,12 @@ function Content() {
   if (page === "advanced")
     return (
       <SubPage title="Advanced" onBack={() => open("main")}>
+        <Opener label="Gyro Button(s)" value={shortNames(buttons) || noButton} focused onOpen={chooseButtons} />
         <Opener
           label="Hold to Suppress Gyro"
           description="To move your hands back without turning the camera"
-          value={shortNames(suppressing) || "None"} focused onOpen={chooseSuppressing} />
+          value={shortNames(suppressing) || "None"} onOpen={chooseSuppressing} />
+        {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slower the more you zoom in")}
         {slider("Gyro.VerticalScale", "Vertical Sensitivity Scale", 0.2, 1.5, 0.05, "×")}
         <PanelSectionRow>
           <SliderField
@@ -314,7 +315,6 @@ function Content() {
           />
         </PanelSectionRow>
         {slider("Gyro.TighteningThreshold", "Gyro Precision Speed", 0, 10, 0.1, "°/s", "Movement below this speed gets smaller")}
-        {slider("Gyro.SpeedDeadzone", "Gyro Speed Deadzone", 0, 5, 0.1, "°/s", "Movement below this speed is ignored")}
         {toggle("Gyro.InvertX", "Invert X Output")}
         {toggle("Gyro.InvertY", "Invert Y Output")}
       </SubPage>
@@ -325,7 +325,6 @@ function Content() {
       {picker}
       {toggle("Gyro.Enabled", "Enable Gyro")}
       {dropdown("Button.AimOnly", "Active Mode", ACTIVE_MODES)}
-      <Opener label="Gyro Button(s)" value={shortNames(buttons) || noButton} onOpen={chooseButtons} />
       {!adsOnly && (
         <PanelSectionRow>
           <SliderField
@@ -341,7 +340,6 @@ function Content() {
         </PanelSectionRow>
       )}
       {slider("Gyro.AimSensitivity", "ADS Sensitivity", 0.5, 8, 0.1, "×", "While you aim down sights")}
-      {toggle("Gyro.ZoomScaling", "Zoom Scaling", "Slower the more you zoom in")}
       <Opener
         label="Crosshair"
         value={SHAPES.find((s) => s.data === shape)?.label}

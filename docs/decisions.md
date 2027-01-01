@@ -2,6 +2,8 @@
 
 The choices that still matter, newest first. Older versions of this file are in git.
 
+**As few settings as possible (2027-01-01).** The owner wants no clutter: a setting only gets into the menu if a good default or something automatic cannot do its job. `SpeedDeadzone` and the crosshair's `WhileAiming` still work in the settings file, but the menu leaves them out.
+
 **Active Mode: Always or ADS Only (2027-01-01).** The name is Fortnite's. ADS Only looks at the camera that the game shows, because the owner wants it automatic: it needs no button, and it stays right when aiming is on another one. Gyro buttons still work on top of it.
 
 **ADS Sensitivity (2027-01-01).** The owner wanted the name that players know from other shooters, and one that also fits Borderlands 2. The camera that the game shows decides, so it is right with any button. A file without the setting aims as fast as before, and Zoom Scaling starts switched off.

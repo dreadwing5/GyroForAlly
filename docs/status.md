@@ -21,7 +21,7 @@
 ## Next
 
 1. The owner's play tests: slow and fast turns, letting go of the trigger, long play without drift, any judder.
-2. A button that levels the view, and presets.
+2. A button that levels the view.
 3. A camera finder: most of what we looked up by hand in Tomb Raider can be found by a program.
 4. Flick stick.
 5. Borderlands 2.
