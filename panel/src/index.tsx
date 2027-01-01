@@ -1,9 +1,12 @@
 import { ButtonItem, DropdownItem, Field, Focusable, PanelSection, PanelSectionRow, Router, SliderField, ToggleField, staticClasses } from "@decky/ui";
-import { callable, definePlugin, routerHook, toaster } from "@decky/api";
+import { callable, definePlugin, routerHook, toaster, useQuickAccessVisible } from "@decky/api";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { setDevice, shortNames } from "./buttons";
 import { COLORS, Crosshair, Drawing, SHAPES } from "./Crosshair";
 import { CHOOSER_ROUTE, Chooser, openChooser } from "./Chooser";
+
+/** In ms. After a longer pause the menu starts from its first page. */
+const FORGET_PAGE = 30_000;
 
 /** The service sees in the game itself whether the player aims. */
 const ACTIVE_MODES = [
@@ -74,6 +77,9 @@ function Content() {
   const [lastPage, setLastPage] = useState<Page>("main");
   const waiting = useRef<Values>({});
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const choices = useRef(0); // How many there were, so that an older answer does not undo a newer choice.
+  const visible = useQuickAccessVisible();
+  const before = useRef({ running, hidden: Date.now() });
 
   const list = async () => {
     const answer = (await run([])) as Answer<{ games: number[]; supported: number[]; device: string; hasMotion: boolean }>;
@@ -88,16 +94,30 @@ function Content() {
     if (!running && found.length) setGame((g) => g || found[0]);
   };
 
+  // The panel stays when Steam's menu closes, and looks again when it opens.
   useEffect(() => {
-    list();
-  }, []);
+    if (!visible) {
+      before.current.hidden = Date.now();
+      void latestSave.current();
+      return;
+    }
+    if (Date.now() - before.current.hidden > FORGET_PAGE) {
+      setPage("main");
+      setLastPage("main");
+    }
+    if (running && running !== before.current.running) setGame(running);
+    before.current.running = running;
+    latestSave.current().then(list);
+  }, [visible]);
+
+  useEffect(() => setValues(null), [game]);
 
   useEffect(() => {
     let current = true;
-    setValues(null);
+    const known = choices.current;
     if (games?.includes(game))
       (run([String(game)]) as Promise<Answer<Values>>).then((answer) => {
-        if (!current) return;
+        if (!current || known !== choices.current) return;
         setError(answer.error);
         setValues(answer.values ?? null);
       });
@@ -124,6 +144,7 @@ function Content() {
   useEffect(() => () => void latestSave.current(), []);
 
   const change = (changed: Values) => {
+    choices.current++;
     setValues((v) => v && { ...v, ...changed });
     Object.assign(waiting.current, changed);
     clearTimeout(timer.current);
@@ -148,15 +169,15 @@ function Content() {
       </PanelSection>
     );
 
-  const choices = [...new Set([...(running ? [running] : []), ...games])];
-  const picker = (choices.length > 0 || hint) && (
+  const offered = [...new Set([...(running ? [running] : []), ...games])];
+  const picker = (offered.length > 0 || hint) && (
     <PanelSectionRow>
       {hint && <Field label={hint} bottomSeparator="none" />}
-      {choices.length > 0 && (
+      {offered.length > 0 && (
         <DropdownItem
           layout="below"
           bottomSeparator="none"
-          rgOptions={choices.map((g) => ({ data: g, label: nameOf(g) }))}
+          rgOptions={offered.map((g) => ({ data: g, label: nameOf(g) }))}
           selectedOption={game}
           onChange={(o) => choose(o.data)}
         />
@@ -168,7 +189,7 @@ function Content() {
     return (
       <PanelSection>
         {picker}
-        {!choices.length && <PanelSectionRow>Start {supported.map(nameOf).join(" or ")} first.</PanelSectionRow>}
+        {!offered.length && <PanelSectionRow>Start {supported.map(nameOf).join(" or ")} first.</PanelSectionRow>}
         {game > 0 && !supported.includes(game) && (
           <PanelSectionRow>The gyro doesn't work in this game yet. Steam's own gyro does.</PanelSectionRow>
         )}
@@ -373,6 +394,8 @@ export default definePlugin(() => {
     name: "GyroForAlly",
     titleView: <div className={staticClasses.Title}>GyroForAlly</div>,
     content: <Content />,
+    // Decky takes the panel away while Steam's menu counts as hidden, and then a choice from a dropdown could get lost.
+    alwaysRender: true,
     icon: <Icon />,
     onDismount: () => {
       routerHook.removeRoute(CHOOSER_ROUTE);
