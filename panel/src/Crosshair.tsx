@@ -65,8 +65,6 @@ type Composition = {
 };
 
 const OverGame = ({ look }: { look: Look }) => {
-  // From the middle to where the aim will be, in heights of the screen.
-  const place = (name: string) => parseFloat(look[name]) || 0;
   useEffect(() => {
     const composition: Composition | undefined = (Router.WindowStore?.GamepadUIMainWindowInstance as any)?.CompositionStateStore;
     composition?.AddMinimumCompositionStateRequest(NOTIFICATION, NAME);
@@ -76,10 +74,9 @@ const OverGame = ({ look }: { look: Look }) => {
     <div
       style={{
         position: "fixed",
-        left: `calc(50% + ${100 * place("Right")}vh)`,
-        top: `calc(50% - ${100 * place("Up")}vh)`,
+        left: "50%",
+        top: "50%",
         transform: "translate(-50%, -50%)",
-        transition: "left 60ms linear, top 60ms linear",
         zIndex: 7002,
         pointerEvents: "none",
       }}

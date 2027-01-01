@@ -31,4 +31,7 @@ sealed record Crosshair
 
     /// <summary>The game has its own while Lara aims.</summary>
     public bool WhileAiming { get; init; }
+
+    /// <summary>The camera moves to the side when Lara starts to aim. This turns it, so that what was under the crosshair still is.</summary>
+    public bool KeepTarget { get; init; } = true;
 }

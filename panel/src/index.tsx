@@ -259,6 +259,7 @@ function Content() {
             {slider("Crosshair.Opacity", "Opacity", 10, 100, 5, "%")}
             {toggle("Crosshair.Outline", "Outline")}
             {toggle("Crosshair.WhileAiming", "Show While Aiming")}
+            {toggle("Crosshair.KeepTarget", "Keep Target When Aiming")}
           </>
         )}
       </SubPage>

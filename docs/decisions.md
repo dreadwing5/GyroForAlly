@@ -2,6 +2,8 @@
 
 The choices that still matter, newest first. Older versions of this file are in git.
 
+**The crosshair stays in the middle and the camera makes up for the aim (2027-01-01).** In Tomb Raider the aim lands beside what was in the middle of the screen. First the crosshair moved to where the aim would be, but the owner wants it to stay where it is, and what is under it to be what Lara aims at. So the aiming camera gets a small turn when it starts. [A Godot project](https://github.com/Ryubara/gdstudio/pull/1094) does the same when its camera changes shoulders.
+
 **Steam draws the crosshair (2027-01-01).** As in The Finals or Fortnite, it shows where the aim will be before the trigger is pulled. Drawing inside the game would need a hook in its graphics for every game. gamescope takes only one overlay window from outside, and the performance overlay is one already. Steam's own layer works for every game and a plugin may use it. The price may be a little speed, because gamescope then has to put two pictures together.
 
 **No virtual mouse any more (2027-01-01).** Steam's gyro moves a mouse as well as ours did, and the owner likes it. What is left is what Steam cannot do: turning the camera itself. The price: the plugin does nothing in a game until somebody has added that game. All of them live in the one plugin, so nobody downloads anything for a game. The mouse is in the version 1.0.0.

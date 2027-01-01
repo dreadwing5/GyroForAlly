@@ -25,17 +25,14 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     const int Lists = 5;
     const int MostEntries = 16;
 
-    // While Lara walks: the camera's place, in centimetres with up as the third, and how much it sees from top to bottom, in radians.
-    internal const uint Place = 0x970;
-    internal const uint Sight = 0x558;
+    // While Lara walks, then while she aims: the camera's place, in centimetres with up as the third.
+    internal const uint WalkingPlace = 0x970;
+    internal const uint AimingPlace = 0x2A0;
 
     /// <summary>What stops a shot.</summary>
     internal const uint ShotMask = 0x2C18C7;
-    const float FarthestAim = 10000;
-    const float NearestAim = 150; // NOTE: nearer, the crosshair would leave the middle of the screen
-
-    /// <summary>When Lara aims, the camera looks the same way but goes this far to the right, up and forward. Measured in 7 aims.</summary>
-    static readonly Vector3 whenAiming = new(36, 20, 60);
+    const float FarthestTarget = 10000;
+    const float NearestTarget = 150; // NOTE: nearer, the view would swing round
 
     static readonly TimeSpan beforeTryingAgain = TimeSpan.FromSeconds(2);
     static readonly TimeSpan longestWait = TimeSpan.FromMinutes(1);
@@ -103,7 +100,27 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     bool refused;
     long lastTry;
     TimeSpan wait = beforeTryingAgain;
-    Vector2 aimPlace;
+    readonly Side walking = new(WalkingPlace, right: 18, height: 121);
+    readonly Side aiming = new(AimingPlace, right: 53, height: 146);
+    Side? asked;
+    Side? lastAsked;
+
+    /// <summary>One of the two kinds of cameras. It circles around Lara and looks past her on the right, always at the same distance from her.</summary>
+    sealed class Side(uint place, float right, float height)
+    {
+        public readonly uint Place = place;
+        public readonly float Right = right;
+
+        /// <summary>Above Lara's place, where the camera looks level. It differs by what she stands on, so this is how it was last.</summary>
+        public float Height = height;
+
+        /// <summary>From beside Lara to what is in the middle of the screen. Null before the first answer.</summary>
+        public float? Distance;
+    }
+
+    /// <summary>What a camera shows now.</summary>
+    /// <param name="Beside">Where its line of sight passes Lara.</param>
+    readonly record struct Look(Vector3 Lara, Vector3 Beside, Vector3 Forward, float Yaw, float Pitch);
 
     sealed record Inside(GameMemory Memory, uint Manager, CameraHook.Kind[] Kinds, CameraHook.Ray? Ray, uint Code, uint Data);
 
@@ -113,7 +130,7 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     /// <summary>The first turn puts our code into the game. It stays until the game ends and does nothing by itself.</summary>
     public override bool Turn(float right, float up)
     {
-        if (Look() is not { } game)
+        if (Find() is not { } game)
             return false;
         if (hook is null && !refused)
         {
@@ -134,42 +151,84 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
         return false;
     }
 
-    public override View Watch()
+    /// <summary>The game keeps a camera for walking and one for aiming, and lets the picture go over from one to the other. Both look past Lara on the right, the aiming one further out. So with the same direction the target would jump to the side, the more the nearer it is.</summary>
+    public override View Watch(bool keepsTarget)
     {
-        var walking = 0u;
-        var kinds = hook?.KindsInUse(out walking) ?? 0;
-        aimPlace = kinds == 1 ? FindAimPlace(walking) : default;
+        var (walks, aims) = hook?.InUse() ?? default;
+        if (inside is { Ray: { } ray } game && hook is not null)
+        {
+            var walkingLook = See(game, ray, walking, 0, keepsTarget ? walks : 0);
+            var aimingLook = See(game, ray, aiming, 1, keepsTarget ? aims : 0);
+            Prepare(1, aiming, walking, walkingLook);
+            Prepare(0, walking, aiming, walks == 0 ? aimingLook : null); // NOTE: this camera is used again and again, and must not turn twice when the game stutters
+            AskNext(walkingLook, aimingLook);
+        }
         Turn(0, 0); // NOTE: tells the time, so that the next answer is about the cameras from now on
-        return (kinds & 2) != 0 ? View.Aiming
-            : (kinds & 1) != 0 ? View.Walking
+        return aims != 0 ? View.Aiming
+            : walks != 0 ? View.Walking
             : View.Nothing;
     }
 
-    public override Vector2 AimPlace => aimPlace;
-
-    /// <summary>The line of sight moves a little aside when Lara aims, which matters more the nearer the target is. So the game has to tell how far it is, and its last answer serves until the next.</summary>
-    Vector2 FindAimPlace(uint camera)
+    public override void Rest()
     {
+        hook?.Prepare(0, 0, 0);
+        hook?.Prepare(1, 0, 0);
+    }
+
+    static Look? See(Inside game, CameraHook.Ray ray, Side side, int kind, uint camera)
+    {
+        var memory = game.Memory;
         if (
-            inside is not { Ray: not null, Memory: var memory, Kinds: var kinds }
-            || !memory.TryRead(camera + Place, out Vector3 place)
-            || !memory.TryRead(camera + kinds[0].Yaw, out float yaw)
-            || !memory.TryRead(camera + kinds[0].Pitch, out float pitch)
-            || !memory.TryRead(camera + Sight, out float sight)
-            || !(sight is > 0.2f and < 2.5f)
+            camera == 0
+            || !memory.TryRead(camera + side.Place, out Vector3 place)
+            || !memory.TryRead(camera + game.Kinds[kind].Yaw, out float yaw)
+            || !memory.TryRead(camera + game.Kinds[kind].Pitch, out float pitch)
+            || !(MathF.Abs(pitch) < 1.5f)
+            || !memory.TryRead(camera + CameraHook.Ray.Followed, out uint thing)
+            || !memory.TryRead(ray.Things + thing * CameraHook.Ray.ThingLength, out Vector3 lara)
         )
-            return default;
+        {
+            side.Distance = null;
+            return null;
+        }
         var (sin, cos) = MathF.SinCos(yaw);
         var (down, level) = MathF.SinCos(pitch);
         var forward = new Vector3(sin * level, -cos * level, -down);
-        var right = new Vector3(-cos, -sin, 0);
-        var from = place + right * whenAiming.X + Vector3.Cross(right, forward) * whenAiming.Y + forward * whenAiming.Z;
-        var hit = hook?.Hit();
-        hook?.Ask(from, from + forward * FarthestAim);
-        if (hit is not { } part)
-            return aimPlace;
-        var distance = MathF.Max(whenAiming.Z + part * FarthestAim, NearestAim);
-        return new Vector2(whenAiming.X, whenAiming.Y) / (distance * 2 * MathF.Tan(sight / 2));
+        var behind = ((lara.X - place.X) * sin - (lara.Y - place.Y) * cos) / level;
+        var beside = place + forward * MathF.Max(behind, 0);
+        side.Height = beside.Z - lara.Z;
+        return new(lara, beside, forward, yaw, pitch);
+    }
+
+    /// <summary>When a camera of the other kind starts now, it looks the same way as this one. We turn it so that its line of sight goes to the same target.</summary>
+    void Prepare(int kind, Side next, Side now, Look? look)
+    {
+        if (look is not { } seen || now.Distance is not { } distance)
+        {
+            hook?.Prepare(kind, 0, 0);
+            return;
+        }
+        var target = seen.Beside + seen.Forward * distance - seen.Lara;
+        var far = MathF.Max(new Vector2(target.X, target.Y).Length(), NearestTarget);
+        var yaw = MathF.Atan2(target.X, -target.Y) + MathF.Asin(next.Right / far);
+        var pitch = MathF.Atan2(next.Height - target.Z, MathF.Sqrt(far * far - next.Right * next.Right));
+        hook?.Prepare(kind, MathF.IEEERemainder(yaw - seen.Yaw, MathF.Tau), pitch - seen.Pitch);
+    }
+
+    /// <summary>The game tells how far the target is, one camera at a time.</summary>
+    void AskNext(Look? walkingLook, Look? aimingLook)
+    {
+        if (asked is not null)
+        {
+            if (hook?.Hit() is not { } part)
+                return;
+            if ((asked == walking ? walkingLook : aimingLook) is not null)
+                asked.Distance = MathF.Max(part * FarthestTarget, NearestTarget);
+            (lastAsked, asked) = (asked, null);
+        }
+        var next = walkingLook is null || (aimingLook is not null && lastAsked == walking) ? aiming : walking;
+        if ((next == walking ? walkingLook : aimingLook) is { } look && hook?.Ask(look.Beside, look.Beside + look.Forward * FarthestTarget) == true)
+            asked = next;
     }
 
     public override IEnumerable<string> Describe()
@@ -184,7 +243,7 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
     /// <summary>The cameras in use. The game makes new ones all the time, one for each time Lara aims.</summary>
     IEnumerable<(GameMemory Memory, uint Camera, CameraHook.Kind Kind)> Cameras()
     {
-        if (Look() is not var (memory, managerAt, kinds, _, _, _))
+        if (Find() is not var (memory, managerAt, kinds, _, _, _))
             yield break;
         if (!memory.TryRead(managerAt, out uint manager))
         {
@@ -215,7 +274,7 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
         }
     }
 
-    Inside? Look()
+    Inside? Find()
     {
         if (inside is not null || (lastTry != 0 && Stopwatch.GetElapsedTime(lastTry) < wait))
             return inside;
@@ -247,7 +306,7 @@ sealed class TombRaiderCamera(Func<GameMemory?> find) : GameCamera
         return inside;
     }
 
-    /// <summary>Null when this version of the game has it elsewhere, and then the crosshair stays in the middle.</summary>
+    /// <summary>Null when this version of the game has it elsewhere, and then the target jumps aside when Lara aims, as without us.</summary>
     static CameraHook.Ray? RayIn(ProgramImage image) =>
         image.IndexOf(usesWorld) is { } world && image.IndexOf(usesRay) is { } ray && image.IndexOf(usesThings) is { } things
             ? new(image.Target(ray + 3), image.ReadAt(world + 2), image.ReadAt(things + usesThings.Length), ShotMask)

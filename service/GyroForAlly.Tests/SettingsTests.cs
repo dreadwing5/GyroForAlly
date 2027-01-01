@@ -95,6 +95,7 @@ public sealed class SettingsTests : IDisposable
                 Opacity = 50,
                 Outline = false,
                 WhileAiming = true,
+                KeepTarget = false,
             },
         };
         var text = settings.All().Aggregate("", (text, entry) => SettingsFile.With(text, entry.Key, entry.Value));

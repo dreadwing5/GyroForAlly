@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Net.Sockets;
-using System.Numerics;
 using System.Runtime.InteropServices;
 using GyroForAlly;
 using GyroForAlly.Aiming;
@@ -72,14 +70,10 @@ void Serve()
 }
 
 // The panel draws the crosshair. Each line on stdout is how it looks from now on; {} is none.
-void TellPanel(GameSettings? settings, Vector2 place) => SettingsCommand.Print(Console.Out, json =>
+void TellPanel(GameSettings? settings) => SettingsCommand.Print(Console.Out, json =>
     {
         foreach (var (name, value) in settings?.AllOfCrosshair() ?? [])
             json.WriteString(name, value);
-        if (settings is null)
-            return;
-        json.WriteString("Right", place.X.ToString("0.####", CultureInfo.InvariantCulture));
-        json.WriteString("Up", place.Y.ToString("0.####", CultureInfo.InvariantCulture));
     });
 
 void StopWhenInputEnds()

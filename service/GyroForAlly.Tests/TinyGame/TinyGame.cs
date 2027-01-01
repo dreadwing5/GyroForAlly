@@ -72,6 +72,14 @@ sealed class TinyGame : IDisposable
         Memory.TryWrite(Cameras + camera * 0x1000u + pitchAt, pitch);
     }
 
+    public (float Yaw, float Pitch) Direction(byte camera)
+    {
+        var (yawAt, pitchAt) = camera % 2 == 0 ? (0xD38u, 0xD50u) : (0x7F8u, 0x810u);
+        Memory.TryRead(Cameras + camera * 0x1000u + yawAt, out float yaw);
+        Memory.TryRead(Cameras + camera * 0x1000u + pitchAt, out float pitch);
+        return (yaw, pitch);
+    }
+
     /// <summary>What the line of sight was asked: how often, by whom, for what, without whom, from where and to where.</summary>
     public (uint Times, uint World, uint Mask, uint Ignored, Vector3 From, Vector3 To) Asked()
     {
@@ -81,13 +89,17 @@ sealed class TinyGame : IDisposable
         return (words.Item1, words.Item2, words.Item3, words.Item4, from, to);
     }
 
-    /// <summary>Camera 0 stands here and follows the thing with this number.</summary>
-    public void Stand(Vector3 place, float sight, uint thing)
+    /// <summary>This camera stands here and follows the thing with this number.</summary>
+    public void Stand(byte camera, Vector3 place, uint thing)
     {
-        Memory.TryWrite(Cameras + 0x970, place);
-        Memory.TryWrite(Cameras + 0x558, sight);
-        Memory.TryWrite(Cameras + 0x1C8, thing);
+        Memory.TryWrite(Cameras + camera * 0x1000u + (camera % 2 == 0 ? 0x970u : 0x2A0u), place);
+        Memory.TryWrite(Cameras + camera * 0x1000u + 0x1C8, thing);
     }
+
+    public void Place(uint thing, Vector3 place) => Memory.TryWrite(0x600000 + thing * 0xD0, place);
+
+    /// <summary>What the line of sight will find: something after this part of the way.</summary>
+    public void Show(float part) => Memory.TryWrite(0x500200, part);
 
     public void Put(uint address, ReadOnlySpan<byte> data) => Assert.True(Memory.TryWriteCode(address, data));
 

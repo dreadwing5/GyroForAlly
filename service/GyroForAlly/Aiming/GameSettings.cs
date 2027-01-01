@@ -112,6 +112,7 @@ sealed record GameSettings
                 Opacity = Number("Crosshair.Opacity", usual.Crosshair.Opacity),
                 Outline = Number("Crosshair.Outline", 1) != 0,
                 WhileAiming = Number("Crosshair.WhileAiming", 0) != 0,
+                KeepTarget = Number("Crosshair.KeepTarget", 1) != 0,
             },
         };
         if (settings.Button == Buttons.None && settings.Mode != GyroMode.Always)
@@ -162,6 +163,7 @@ sealed record GameSettings
             new("Crosshair.Opacity", Word(Crosshair.Opacity)),
             new("Crosshair.Outline", Word(Crosshair.Outline)),
             new("Crosshair.WhileAiming", Word(Crosshair.WhileAiming)),
+            new("Crosshair.KeepTarget", Word(Crosshair.KeepTarget)),
         ];
 
     static string Word(bool value) => value ? "1" : "0";

@@ -10,11 +10,12 @@ namespace GyroForAlly.Cameras;
 /// <remarks>
 /// <para>We write running totals, and the code remembers for each camera which total it had. So nobody has to take turns: no lock, nothing lost and nothing counted twice, however many cameras the game updates in one picture.</para>
 /// <para>A camera without an update for <see cref="Pause"/> ms is treated as new and starts from the total of now. So what the hands do in a menu, while the game loads or between two aims is forgotten.</para>
+/// <para>A new camera may also get a turn that was prepared for its kind. It starts from the total less that turn, so the turn comes with its second update. In the first one the game may still set the camera up.</para>
 /// </remarks>
 sealed class CameraHook
 {
     public const int CodeLength = 0x300;
-    public const int DataLength = ResultAt + 0x50;
+    public const int DataLength = PreparedAt + 2 * PreparedLength;
 
     internal const int Pause = 100;
     internal const double Unit = 1e-6; // NOTE: radians. A total may run over: the difference stays right
@@ -34,6 +35,8 @@ sealed class CameraHook
     const int From = FirstRow + Rows * RowLength;
     const int To = From + 16;
     const int ResultAt = To + 16;
+    const int PreparedAt = ResultAt + 0x50; // NOTE: for each kind a yaw and a pitch; the code makes them 0 when it has used them
+    const int PreparedLength = 8;
     const int HitAt = 0x20; // NOTE: how far along the line, from 0 to 1, then what was hit: 0 is nothing
 
     // The code: numbers it needs, then one function for each kind of camera.
@@ -75,7 +78,7 @@ sealed class CameraHook
     /// <summary>Null when it could not be put in, and then the game is as it was.</summary>
     /// <param name="code">Unused memory that the game may run.</param>
     /// <param name="data">Unused memory that the game may write.</param>
-    /// <param name="ray">Cameras of the first kind answer <see cref="Ask"/> with it.</param>
+    /// <param name="ray">The cameras answer <see cref="Ask"/> with it.</param>
     public static CameraHook? PutInto(GameMemory memory, uint code, uint data, Kind kind, Kind other, Ray? ray = null)
     {
         Kind[] kinds = [kind, other];
@@ -122,7 +125,14 @@ sealed class CameraHook
         return memory.TryWrite(data, MemoryMarshal.AsBytes(all));
     }
 
-    /// <summary>What is in the way between these points? The first kind of camera finds out when the game updates it next. False while the last question has no answer yet.</summary>
+    /// <summary>The next new camera of this kind, 0 or 1, turns this far when it starts. In radians, as the game counts them.</summary>
+    public bool Prepare(int kind, double yaw, double pitch)
+    {
+        ReadOnlySpan<int> turn = [(int)Math.Round(yaw / Unit), (int)Math.Round(pitch / Unit)];
+        return memory.TryWrite(data + PreparedAt + (uint)(kind * PreparedLength), MemoryMarshal.AsBytes(turn));
+    }
+
+    /// <summary>What is in the way between these points? A camera finds out when the game updates it next. False while the last question has no answer yet.</summary>
     public bool Ask(Vector3 from, Vector3 to)
     {
         if (!memory.TryRead(data + Answer, out int answer) || answer != question)
@@ -145,25 +155,23 @@ sealed class CameraHook
         return BitConverter.SingleToInt32Bits(hit[1]) == 0 || !(hit[0] is >= 0 and <= 1) ? 1 : hit[0];
     }
 
-    /// <summary>The kinds of the cameras that the game has updated lately: 1 for the first, 2 for the second, 3 for both.</summary>
-    /// <param name="first">A camera of the first kind, or 0.</param>
-    public int KindsInUse(out uint first)
+    /// <summary>The cameras that the game has updated lately, one of each kind, or 0. Two at once mean that the picture is going over from one to the other.</summary>
+    public (uint First, uint Second) InUse()
     {
-        first = 0;
         Span<uint> table = stackalloc uint[Rows * RowLength / 4];
         if (!memory.TryRead(data + Tick, out uint tick) || !memory.TryRead(data + FirstRow, MemoryMarshal.AsBytes(table)))
-            return 0;
-        var found = 0;
+            return default;
+        Span<(uint Camera, uint Age)> newest = [(0, Pause + 1), (0, Pause + 1)];
         for (var row = 0; row < table.Length; row += RowLength / 4)
         {
-            var (camera, last) = (table[row], table[row + 1]);
-            if (camera == 0 || unchecked(tick - last) > Pause || !memory.TryRead(camera, out uint functions))
+            var (camera, age) = (table[row], unchecked(tick - table[row + 1]));
+            if (camera == 0 || age > Pause || !memory.TryRead(camera, out uint functions))
                 continue;
             for (var i = 0; i < kinds.Length; i++)
-                if (kinds[i].Functions == functions)
-                    (found, first) = (found | 1 << i, i == 0 ? camera : first);
+                if (kinds[i].Functions == functions && age < newest[i].Age)
+                    newest[i] = (camera, age);
         }
-        return found;
+        return (newest[0].Camera, newest[1].Camera);
     }
 
     static uint SlotOf(Kind kind) => kind.Functions + UpdateSlot * 4;
@@ -189,14 +197,15 @@ sealed class CameraHook
         for (var i = 0; i < kinds.Length; i++)
         {
             BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(Originals + i * 4), originals[i]);
-            Function(code, FunctionAt(code, i), data, kinds[i], originals[i], i == 0 ? ray : null).CopyTo(bytes, FirstFunction + i * FunctionLength);
+            Function(code, FunctionAt(code, i), data, i, kinds[i], originals[i], ray).CopyTo(bytes, FirstFunction + i * FunctionLength);
         }
         return bytes;
     }
 
     /// <summary>The game calls it with the camera in ecx. eax, edx and the xmm registers are free to use.</summary>
-    static byte[] Function(uint code, uint start, uint data, Kind kind, uint original, Ray? ray)
+    static byte[] Function(uint code, uint start, uint data, int number, Kind kind, uint original, Ray? ray)
     {
+        var prepared = data + PreparedAt + (uint)(number * PreparedLength);
         var to = new Assembly(start);
         to.Add([0x56, 0x57]); // push esi; push edi
         to.Add([0x8B, 0x35], data + Yaw); // mov esi,[yaw]
@@ -216,13 +225,19 @@ sealed class CameraHook
         to.Add([0x89, 0x15], data + NextRow); // mov [next],edx
         to.Add([0x81, 0xC2], data + FirstRow); // add edx,rows
         to.Add([0x89, 0x0A]); // mov [edx],ecx
+        to.Mark("begin");
+        to.Add([0x2B, 0x35], prepared); // sub esi,[yaw]
+        to.Add([0x2B, 0x3D], prepared + 4); // sub edi,[pitch]
+        to.Add([0x33, 0xC0]); // xor eax,eax
+        to.Add([0xA3], prepared); // mov [yaw],eax
+        to.Add([0xA3], prepared + 4); // mov [pitch],eax
         to.Jump(0xEB, "remember"); // jmp
 
         to.Mark("found");
         to.Add([0xA1], data + Tick); // mov eax,[tick]
         to.Add([0x2B, 0x42, 0x04]); // sub eax,[edx+4]
         to.Add([0x83, 0xF8, Pause]); // cmp eax,100
-        to.Jump(0x77, "remember"); // ja
+        to.Jump(0x77, "begin"); // ja
 
         to.Add([0x8B, 0xC6, 0x2B, 0x42, 0x08]); // mov eax,esi; sub eax,[edx+8]
         to.Add([0xF3, 0x0F, 0x2A, 0xC0]); // cvtsi2ss xmm0,eax

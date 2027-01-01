@@ -12,7 +12,7 @@
 
 - The plugin with the camera in it. The owner tried the service on its own (`gyro-camera-test`). GitHub still has 1.0.0, which moves a mouse.
 - The crosshair, on the Ally. The service tells walking, aiming and menus apart, which we saw in the running game. Not seen yet: does Steam draw it over the game, what does that cost in frames, is it there in cut scenes, and does the aim really land where it was?
-- The crosshair where the aim will be. The tests run it in the small program, but it has not asked the real game for a distance yet. Mind a crash, so save first. Is the arrow where the crosshair was, near and far?
+- Keeping the target when Lara aims. The tests do it with the small program. In the real game: is the same thing under the crosshair before, during and after the aim, near and far, standing and crouched? Save first.
 - Slowing down while shooting, the dead zone and the pause button, in a game.
 - Any device other than the owner's Ally.
 

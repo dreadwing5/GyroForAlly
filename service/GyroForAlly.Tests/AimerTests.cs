@@ -196,7 +196,7 @@ public sealed class AimerTests
             File.WriteAllText(Path.Combine(folder, "8.ini"), "[Crosshair]\nShape=Circle\nWhileAiming=1");
             var camera = new CountingCamera();
             var (game, told) = (7, new List<CrosshairShape?>());
-            var aimer = new Aimer(() => game, new(folder), _ => camera, (settings, _) => told.Add(settings?.Crosshair.Shape));
+            var aimer = new Aimer(() => game, new(folder), _ => camera, settings => told.Add(settings?.Crosshair.Shape));
             See(7, Cameras.View.Nothing);
             Assert.Empty(told);
             See(7, Cameras.View.Walking);
@@ -207,6 +207,7 @@ public sealed class AimerTests
             aimer.Rest(); // NOTE: the controls are gone
             aimer.Rest();
             Assert.Equal([CrosshairShape.Circle, null, CrosshairShape.Circle, null, CrosshairShape.Circle, null], told);
+            Assert.Equal(2, camera.Rests);
 
             void See(int number, Cameras.View view)
             {
@@ -235,7 +236,11 @@ public sealed class AimerTests
 
         public Cameras.View View { get; set; }
 
-        public override Cameras.View Watch() => View;
+        public int Rests { get; private set; }
+
+        public override Cameras.View Watch(bool keepsTarget) => View;
+
+        public override void Rest() => Rests++;
 
         public override IEnumerable<string> Describe() => [];
     }
